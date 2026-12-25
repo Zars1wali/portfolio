@@ -1,26 +1,26 @@
 ---
 title: "SehatYaar · Sehat Scan"
-summary: "Zero-dependency, 100% on-device 30-second rPPG & fingertip PPG vital signs scanner engineered for SehatYaar pre-video-consultation triage. Runs entirely inside a browser Web Worker ($0/month, zero external ML/WASM SDKs) to deliver Heart Rate, Upper/Lower Blood Pressure screening estimates, MAP, Cardiac Workload, Breathing Rate, HRV, and Mental Stress before a doctor joins the call."
+summary: "Zero-dependency, 100% on-device 30-second rPPG & fingertip PPG vital signs scanner powered by a 64 KB scikit-learn Histogram-GBDT blood pressure model trained on 5,945 real VitalDB (CC-BY-4.0) clinical heartbeats and calibrated for Pakistani cool-white LED lighting. Built for SehatYaar.pk pre-video-consultation triage at $0/month with zero external SDKs."
 stack:
   - "TypeScript (Float64Array DSP)"
+  - "scikit-learn (HistGBDT)"
+  - "VitalDB (CC-BY-4.0)"
   - "Next.js 16 / React 19"
   - "Web Workers API"
   - "MediaStream / rPPG"
-  - "POS & CHROM"
+  - "POS, CHROM & RG"
   - "DistancePPG Multi-ROI"
   - "Smart Fusion RR"
-  - "Windkessel MAP+PP"
-  - "Zero-Phase Butterworth"
   - "Node 24 Test Runner"
 workflow:
+  - "Machine Learning"
+  - "scikit-learn"
   - "TypeScript"
   - "Next.js"
   - "Web Workers"
   - "rPPG"
-  - "DSP"
-  - "Computer Vision"
   - "Signal Processing"
-role: "AI Engineer — rPPG DSP architecture, optical calibration, and full-stack telehealth integration"
+role: "AI Engineer — rPPG DSP architecture, scikit-learn ML pipeline, optical calibration, and telehealth integration"
 links:
   repo: "https://github.com/Zars1wali/sehat-scan"
 year: 2026
@@ -72,28 +72,79 @@ At **SehatYaar**, I worked with our development team as an **AI Engineer** to so
 
 ---
 
-## AI Engineer Technical Architecture
+## How the Machine Learning Works (In Plain Words)
 
-Every line of signal processing is pure, zero-dependency TypeScript (`Float64Array`) running off the main UI thread inside a same-origin Web Worker:
+Most camera-vitals apps rely on a simple rule-of-thumb formula for blood pressure — which guesses poorly because every person's arteries are different. We replaced that formula with **real machine learning using the `scikit-learn` library**:
 
-- **Capture & Adaptive ROI Tracking:** Deduplicated 30 fps frames (`requestVideoFrameCallback` + hardware AE/AWB/AF lock after 1.2s warm-up) downsampled to `≤180px`, segmented with adaptive **YCbCr HDI skin masking** (Fitzpatrick I–VI + neutral/warm-white wall rejection) and an **alpha-beta Kalman tracker** emitting 3 aligned vascular sub-ROIs (forehead, left cheek, right cheek).
-- **Multi-ROI Signal Extraction & Filtering:** Per-patch **POS** (*Plane-Orthogonal-to-Skin*, Wang et al. 2017) with squared positive-SNR weighting (**DistancePPG**, Kumar et al. 2015) fused against **CHROM** (De Haan & Jeanne 2013), filtered through a zero-phase 4th-order Butterworth `filtfilt` bandpass (`0.78–3.50 Hz` / `47–210 bpm`) and Radix-2 Welch PSD with parabolic log-power peak interpolation and second-harmonic suppression (`≥1.90 Hz`).
-- **Beat Timing, HRV & Stress:** Sub-frame parabolic peak interpolation (`~2 ms` effective precision at 30 fps) with 5-beat sliding-median artifact rejection feeds Heart Rate, ultra-short-term **HRV (SDNN/RMSSD)**, and **Baevsky Autonomic Stress Index (0–100)**.
-- **Smart Fusion Respiration Rate:** Implements **Karlen et al. (2013) Smart Fusion** across RIAV (pulse amplitude), RIFV/RSA (beat interval), and a 1.0s rolling RMS BVP envelope (`0.14–0.52 Hz` to reject the `~0.10 Hz` Mayer wave), suppressing guesses when modulators disagree.
-- **Windkessel MAP + Pulse Pressure BP Model:** Ensemble-averaged Pulse Wave Analysis (systolic crest time, upstroke slope, diastolic decay, pulse width at 50%) reconstructs **Upper (Systolic)** and **Lower (Diastolic)** pressure, **MAP**, and **Cardiac Workload** — operating in calibrated trend mode with a 90-day cuff baseline or bounded screening mode (`±10 mmHg`) without one.
-- **5-Gate Optical Safety Monitor:** Blocks fabricated numbers on low FPS, dark rooms (prompting Fingertip + Flash fallback), glare clipping, excessive motion, or low spectral SNR; valid-time progress pauses cleanly during head movement.
+- **Before (Hand-Written Formula):** Only **4 basic clues** from the heartbeat wave were plugged into a fixed math formula that had never seen real hospital blood pressure data.
+- **After (Trained `scikit-learn` Model):** We pulled **150 real adult hospital patients** (nearly **6,000 clean 30-second heartbeat recordings**) from **VitalDB (`CC-BY-4.0`)** — an open medical database legally safe for commercial products where every optical pulse wave is paired with the patient's **exact real blood pressure**.
+- **20 Smart Artery Clues:** Using **`scikit-learn`'s Histogram Gradient-Boosted Decision Trees (`HistGradientBoostingRegressor`)**, the model studied how fast each heartbeat rises, falls, widens, accelerates, and slows down (**20 medical pulse clues**, including 1st and 2nd derivatives used by cardiologists to read arterial stiffness) alongside age, BMI, and sex.
+- **Tiny, Fast & Private on Any Phone:** Once trained, we compiled the learned decision trees into a tiny **`64.1 KB` TypeScript file** that runs directly inside the patient's browser in **under 2 milliseconds** — matching Python `scikit-learn` predictions to **`0.000057 mmHg`** with zero servers and zero video uploads.
+- **Works Even With Incomplete Patient Profiles:** We trained the model with randomly masked missing values so even if a patient skips entering their weight or age before a video call, the trees automatically follow clean backup paths instead of breaking.
 
 ---
 
-## Peer-Reviewed Methods Implemented
+## Real Held-Out Benchmark Results (Unseen Patients)
 
-| Subsystem | Research Basis | Purpose |
+We tested **strictly on 23 brand-new adult patients the model had never seen during training** (`105` train / `22` val / `23` held-out test — zero patient leakage, `5,945` clean 30s windows, `5,795` calibration pairs). Lower **MAE** (Mean Absolute Error, in mmHg) means closer to real arterial blood pressure:
+
+### 1. Cold-Start Screening Mode (First-Time Patient, No Prior Cuff Reading)
+
+| Model | Reading | Avg. Error (MAE) | Within ±10 mmHg | Within ±15 mmHg |
+| :--- | :--- | ---: | ---: | ---: |
+| Old Hand-Written Formula | BP Upper (Systolic) | 21.36 mmHg | 26.2% | 36.5% |
+| **New `scikit-learn` Model** | **BP Upper (Systolic)** | **17.39 mmHg** *(−3.97)* | **34.0%** | **50.7%** |
+| Old Hand-Written Formula | BP Lower (Diastolic) | 20.49 mmHg | 19.7% | 34.7% |
+| **New `scikit-learn` Model** | **BP Lower (Diastolic)** | **10.27 mmHg** *(cut in half)* | **53.3%** | **75.9%** |
+
+### 2. 1-Cuff Calibrated Trend Mode (Anchored to 1 Prior Reading)
+
+| Model | Reading | Avg. Error (MAE) | Within ±10 mmHg | Within ±15 mmHg |
+| :--- | :--- | ---: | ---: | ---: |
+| Holding Old Reading Static | BP Upper (Systolic) | 29.95 mmHg | 23.6% | 36.9% |
+| Old Hand-Written Formula | BP Upper (Systolic) | 27.42 mmHg | 26.1% | 39.0% |
+| **New `scikit-learn` Model** | **BP Upper (Systolic)** | **19.43 mmHg** *(−7.99)* | **32.1%** | **44.6%** |
+| Holding Old Reading Static | BP Lower (Diastolic) | 15.08 mmHg | 47.9% | 61.2% |
+| Old Hand-Written Formula | BP Lower (Diastolic) | 13.28 mmHg | 51.2% | 66.4% |
+| **New `scikit-learn` Model** | **BP Lower (Diastolic)** | **9.45 mmHg** *(−3.83)* | **60.5%** | **80.4%** |
+
+**What the model discovered matters most for Upper BP:** The #1 predictors were our newly added **arterial-stiffness pulse acceleration clues** (`apg_c_a` `+0.40 mmHg`, `apg_b_a` `+0.25 mmHg`, `width_25_ratio` `+0.24 mmHg`), followed by `age`, `heart rate`, and `BMI`.
+
+*(Honest context: VitalDB records surgical patients under anesthesia where BP swings wildly by ±30 mmHg — a much harder test than a calm patient sitting at home.)*
+
+---
+
+## Calibrated for Real Pakistani Homes (Cool-White `6500K` LED Lighting)
+
+During real mobile trials in Pakistan, we spotted an important failure pattern: scans worked smoothly in warm or soft light (`60%+` confidence), **but failed or dropped confidence at night under bright cool-white `6500K` LED bulbs**.
+
+Here is why — and how we fixed it:
+- **Invisible Blue Flicker:** Cool-white LED bulbs on 50 Hz mains flicker differently between their fast blue emitter and slower yellow coating, flooding the camera's **Blue** channel with noise. We engineered a **blue-flicker-immune Red-Green extractor (`extractBvpRg`)** that automatically takes over whenever white LED flicker corrupts the Blue channel.
+- **Cooler Skin Color & Overhead Glare:** Bright white bulbs shift facial skin tones cooler and create glossy hotspots on the forehead. We recalibrated the skin-detection bounds for `6500K` lighting, automatically excluded shiny forehead glare pixels, and adjusted the brightness gate so bright indoor rooms no longer get falsely rejected.
+
+---
+
+## The Future on SehatYaar.pk (Self-Improving on Pakistani Patient Data)
+
+Right now, the tiny **`64 KB` `scikit-learn` model** is pre-trained on **VitalDB (`CC-BY-4.0`)** hospital patients. **SehatYaar's biggest long-term advantage starts the moment this ships on [sehatyaar.pk](https://sehatyaar.pk):**
+
+- Whenever a consenting patient has both a **30-second Sehat Scan** and a **real BP cuff reading**, our zero-PII **Calibration Flywheel** saves *only* the anonymous 20-number pulse summary + cuff numbers (**zero video, zero face photos, zero names or personal info**).
+- Re-running our training script blends that real **Pakistani patient data** (local skin tones, indoor LED lighting, and everyday Android phones) straight into the same lightweight `scikit-learn` model — continuously refining accuracy and reliability for every future patient consultation.
+
+---
+
+## Technical Pipeline & Peer-Reviewed Methods
+
+Every line of signal processing and ML inference runs inside a same-origin Web Worker in pure TypeScript (`Float64Array`):
+
+| Subsystem | Research / Method | Purpose |
 | --- | --- | --- |
 | Pulse Extraction | **POS** — Wang et al., *IEEE TBME* (2017) | Cancels illumination & specular motion noise |
 | Motion Cross-Check | **CHROM** — De Haan & Jeanne, *IEEE TBME* (2013) | Independent chrominance verification |
+| Cool-White LED Fix | **`extractBvpRg`** (Red-Green chrominance) | Immune to 450 nm blue flicker from `6500K` LEDs |
 | Multi-Patch Fusion | **DistancePPG** — Kumar et al., *Biomed. Opt. Express* (2015) | Weights forehead & cheeks by spectral SNR |
 | Respiration Rate | **Smart Fusion** — Karlen et al., *IEEE TBME* (2013) | Cross-checks RIAV, RSA, and envelope before reporting |
-| Hemodynamic Screening | **Windkessel MAP + PP** (PWA features) | Separates arterial stiffness (PP) & resistance (MAP) |
+| Blood Pressure ML | **`scikit-learn` HistGBDT** (`VitalDB CC-BY-4.0`) | 20-feature PWA/VPG/APG cold-start & 1-cuff delta models (`64.1 KB`) |
 
 ---
 
@@ -106,7 +157,7 @@ A trustworthy healthcare platform never fabricates numbers a camera cannot physi
 | **Heart Rate (bpm)** | Supported | Strong screening accuracy when stationary |
 | **HRV (SDNN) & Mental Stress** | Supported | Ultra-short-term (30s) autonomic trend |
 | **Breathing Rate (/min)** | Supported | Reported only when Smart Fusion agrees cleanly |
-| **BP Upper / Lower, MAP & Workload** | Screening Estimate | **`±10 mmHg` uncalibrated**; always confirm abnormal BP with a medical cuff |
+| **BP Upper / Lower, MAP & Workload** | ML Screening Estimate | Trained on VitalDB (`CC-BY-4.0`); always confirm abnormal BP with a medical cuff |
 | **Body Temperature (°F / °C)** | Not supported | Requires an infrared or digital thermometer |
 | **Oxygen Saturation (SpO₂ %)** | Not supported | Requires a calibrated red + IR pulse oximeter |
 
@@ -116,4 +167,6 @@ A trustworthy healthcare platform never fabricates numbers a camera cannot physi
 
 - **100% On-Device Privacy:** Video frames are reduced to 3 RGB floats per skin patch inside the Web Worker and immediately garbage-collected; the camera stops and worker terminates the instant the 30s scan completes.
 - **Bilingual Patient UX:** Built-in **English + Roman Urdu** toggle so patients across Pakistan can follow alignment and lighting prompts effortlessly.
-- **Deterministic Test Suite (12/12 passing):** Node 24 native TypeScript tests cover zero-phase `filtfilt`, HR recovery across 48/72/115/155 bpm under 15% lighting drift + FPS jitter, second-harmonic immunity, HRV/Stress, 5-gate failure rejection, Fitzpatrick V skin tones, warm-white wall rejection, Multi-ROI noisy-forehead resilience, fingertip LED-flash PPG, Windkessel BP bounds/deltas, and motion-pause session control.
+- **Deterministic Test Suite (16/16 passing):** Verified with Node 24 native TypeScript tests covering zero-phase `filtfilt`, HR recovery (48/72/115/155 bpm under 15% lighting drift + FPS jitter), second-harmonic immunity, HRV/Stress, 5-gate failure rejection, Fitzpatrick V skin tones, warm-white wall rejection, Multi-ROI noisy-forehead resilience, **cool-white `6500K` LED skin acceptance + `6×` blue-channel flicker immunity**, fingertip LED-flash PPG, **100-sample Python `scikit-learn` vs. TypeScript parity (`0.000057 mmHg` max error)**, and zero-PII calibration CSV serialization.
+
+*Dataset Attribution: Lee HC, Park Y, Yoon SB, Yang SM, Park D, Jung CW. VitalDB, a high-fidelity multi-parameter vital signs database in surgical patients. Sci Data. 2022;9(1):279 (CC-BY-4.0).*

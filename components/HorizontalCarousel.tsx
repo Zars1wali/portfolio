@@ -44,14 +44,14 @@ const FEATURED: CarouselProject[] = [
     slug: "sehat-scan",
     title: "SehatYaar · Sehat Scan",
     summary:
-      "100% on-device 30-second rPPG & fingertip PPG vital signs scanner for SehatYaar pre-video-consultation triage. Zero external ML/WASM SDKs ($0/month) — delivers Heart Rate, Upper/Lower BP screening, MAP, Cardiac Workload, Breathing Rate, HRV & Stress inside a browser Web Worker.",
+      "100% on-device 30-second rPPG & fingertip PPG scanner powered by a 64 KB scikit-learn ML model trained on 5,945 real VitalDB clinical heartbeats — cutting lower-BP error in half and calibrated for Pakistani cool-white LED lighting ($0/month, zero video uploaded).",
     stack: [
+      "scikit-learn",
+      "VitalDB (CC-BY-4.0)",
       "TypeScript DSP",
       "Web Workers",
-      "POS & CHROM",
-      "Multi-ROI rPPG",
+      "POS & RG rPPG",
       "Smart Fusion RR",
-      "Windkessel BP",
       "Next.js 16",
     ],
     image: "/images/sehat-scan-live.jpg",
