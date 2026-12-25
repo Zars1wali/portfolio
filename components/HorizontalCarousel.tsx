@@ -41,6 +41,23 @@ const FEATURED: CarouselProject[] = [
     role: "Co-Founder & COO",
   },
   {
+    slug: "sehat-scan",
+    title: "SehatYaar · Sehat Scan",
+    summary:
+      "100% on-device 30-second rPPG & fingertip PPG vital signs scanner for SehatYaar pre-video-consultation triage. Zero external ML/WASM SDKs ($0/month) — delivers Heart Rate, Upper/Lower BP screening, MAP, Cardiac Workload, Breathing Rate, HRV & Stress inside a browser Web Worker.",
+    stack: [
+      "TypeScript DSP",
+      "Web Workers",
+      "POS & CHROM",
+      "Multi-ROI rPPG",
+      "Smart Fusion RR",
+      "Windkessel BP",
+      "Next.js 16",
+    ],
+    image: "/images/sehat-scan-live.jpg",
+    role: "AI Engineer",
+  },
+  {
     slug: "polymarket-arbitrage-bot",
     title: "Polymarket HFT Arbitrage Bot",
     summary:

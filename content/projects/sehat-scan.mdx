@@ -1,0 +1,119 @@
+---
+title: "SehatYaar · Sehat Scan"
+summary: "Zero-dependency, 100% on-device 30-second rPPG & fingertip PPG vital signs scanner engineered for SehatYaar pre-video-consultation triage. Runs entirely inside a browser Web Worker ($0/month, zero external ML/WASM SDKs) to deliver Heart Rate, Upper/Lower Blood Pressure screening estimates, MAP, Cardiac Workload, Breathing Rate, HRV, and Mental Stress before a doctor joins the call."
+stack:
+  - "TypeScript (Float64Array DSP)"
+  - "Next.js 16 / React 19"
+  - "Web Workers API"
+  - "MediaStream / rPPG"
+  - "POS & CHROM"
+  - "DistancePPG Multi-ROI"
+  - "Smart Fusion RR"
+  - "Windkessel MAP+PP"
+  - "Zero-Phase Butterworth"
+  - "Node 24 Test Runner"
+workflow:
+  - "TypeScript"
+  - "Next.js"
+  - "Web Workers"
+  - "rPPG"
+  - "DSP"
+  - "Computer Vision"
+  - "Signal Processing"
+role: "AI Engineer — rPPG DSP architecture, optical calibration, and full-stack telehealth integration"
+links:
+  repo: "https://github.com/Zars1wali/sehat-scan"
+year: 2026
+featured: true
+order: 3
+image: "/images/sehat-scan-live.jpg"
+---
+
+<div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "18px", margin: "1.5rem 0", alignItems: "start" }}>
+  <figure style={{ margin: 0, textAlign: "center" }}>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img
+      src="/images/sehat-scan-live.jpg"
+      alt="Sehat Scan live 30-second facial rPPG capture with green face oval and live Blood Volume Pulse waveform"
+      style={{ width: "100%", maxWidth: "340px", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.12)", boxShadow: "0 20px 40px -15px rgba(0,0,0,0.7)" }}
+    />
+    <figcaption style={{ marginTop: "8px", fontSize: "12px", color: "var(--color-mist)" }}>
+      Live 30s on-device capture (subject anonymized) with 3-patch tracking, quality HUD, and teal BVP waveform.
+    </figcaption>
+  </figure>
+  <figure style={{ margin: 0, textAlign: "center" }}>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img
+      src="/images/sehat-scan-results.jpg"
+      alt="Sehat Scan doctor-ready vitals card showing Heart Rate, Breathing Rate, BP Upper and Lower, MAP, and Cardiac Workload"
+      style={{ width: "100%", maxWidth: "340px", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.12)", boxShadow: "0 20px 40px -15px rgba(0,0,0,0.7)" }}
+    />
+    <figcaption style={{ marginTop: "8px", fontSize: "12px", color: "var(--color-mist)" }}>
+      Final doctor-ready triage summary: HR 67 bpm, RR 10 /min, BP 112/71 mmHg, MAP 85 mmHg, Cardiac Workload 125 mmHg/s.
+    </figcaption>
+  </figure>
+</div>
+
+---
+
+## The Telehealth Problem
+
+In an in-person clinic, **a patient never sits in front of a doctor blind**. Before the physician enters the room, a nurse records pulse, blood pressure, and breathing rate so the consultation starts with real physiological context.
+
+In **online video consultations**, that entire first step disappears. Patients join from home without a BP cuff or pulse oximeter, forcing doctors to consult from voice and symptoms alone.
+
+At **SehatYaar**, I worked with our development team as an **AI Engineer** to solve this pre-consultation gap without paying expensive third-party rPPG SDK licensing fees. **Sehat Scan** runs directly in the patient's mobile browser before every video consultation:
+
+1. Patient opens the pre-consultation link on Android or iOS — no app install required.
+2. Completes a **30-second Selfie Face rPPG scan** (or **Rear-Camera + LED Flash Fingertip PPG** fallback in dim rooms).
+3. The doctor enters the video call already equipped with structured baseline screening vitals.
+
+**$0/month per scan. Zero external ML/WASM downloads. Zero video ever leaves the device.**
+
+---
+
+## AI Engineer Technical Architecture
+
+Every line of signal processing is pure, zero-dependency TypeScript (`Float64Array`) running off the main UI thread inside a same-origin Web Worker:
+
+- **Capture & Adaptive ROI Tracking:** Deduplicated 30 fps frames (`requestVideoFrameCallback` + hardware AE/AWB/AF lock after 1.2s warm-up) downsampled to `≤180px`, segmented with adaptive **YCbCr HDI skin masking** (Fitzpatrick I–VI + neutral/warm-white wall rejection) and an **alpha-beta Kalman tracker** emitting 3 aligned vascular sub-ROIs (forehead, left cheek, right cheek).
+- **Multi-ROI Signal Extraction & Filtering:** Per-patch **POS** (*Plane-Orthogonal-to-Skin*, Wang et al. 2017) with squared positive-SNR weighting (**DistancePPG**, Kumar et al. 2015) fused against **CHROM** (De Haan & Jeanne 2013), filtered through a zero-phase 4th-order Butterworth `filtfilt` bandpass (`0.78–3.50 Hz` / `47–210 bpm`) and Radix-2 Welch PSD with parabolic log-power peak interpolation and second-harmonic suppression (`≥1.90 Hz`).
+- **Beat Timing, HRV & Stress:** Sub-frame parabolic peak interpolation (`~2 ms` effective precision at 30 fps) with 5-beat sliding-median artifact rejection feeds Heart Rate, ultra-short-term **HRV (SDNN/RMSSD)**, and **Baevsky Autonomic Stress Index (0–100)**.
+- **Smart Fusion Respiration Rate:** Implements **Karlen et al. (2013) Smart Fusion** across RIAV (pulse amplitude), RIFV/RSA (beat interval), and a 1.0s rolling RMS BVP envelope (`0.14–0.52 Hz` to reject the `~0.10 Hz` Mayer wave), suppressing guesses when modulators disagree.
+- **Windkessel MAP + Pulse Pressure BP Model:** Ensemble-averaged Pulse Wave Analysis (systolic crest time, upstroke slope, diastolic decay, pulse width at 50%) reconstructs **Upper (Systolic)** and **Lower (Diastolic)** pressure, **MAP**, and **Cardiac Workload** — operating in calibrated trend mode with a 90-day cuff baseline or bounded screening mode (`±10 mmHg`) without one.
+- **5-Gate Optical Safety Monitor:** Blocks fabricated numbers on low FPS, dark rooms (prompting Fingertip + Flash fallback), glare clipping, excessive motion, or low spectral SNR; valid-time progress pauses cleanly during head movement.
+
+---
+
+## Peer-Reviewed Methods Implemented
+
+| Subsystem | Research Basis | Purpose |
+| --- | --- | --- |
+| Pulse Extraction | **POS** — Wang et al., *IEEE TBME* (2017) | Cancels illumination & specular motion noise |
+| Motion Cross-Check | **CHROM** — De Haan & Jeanne, *IEEE TBME* (2013) | Independent chrominance verification |
+| Multi-Patch Fusion | **DistancePPG** — Kumar et al., *Biomed. Opt. Express* (2015) | Weights forehead & cheeks by spectral SNR |
+| Respiration Rate | **Smart Fusion** — Karlen et al., *IEEE TBME* (2013) | Cross-checks RIAV, RSA, and envelope before reporting |
+| Hemodynamic Screening | **Windkessel MAP + PP** (PWA features) | Separates arterial stiffness (PP) & resistance (MAP) |
+
+---
+
+## Clinical Honesty & Safety Guardrails
+
+A trustworthy healthcare platform never fabricates numbers a camera cannot physically observe:
+
+| Vital Sign | Status | Clinical Guidance |
+| --- | --- | --- |
+| **Heart Rate (bpm)** | Supported | Strong screening accuracy when stationary |
+| **HRV (SDNN) & Mental Stress** | Supported | Ultra-short-term (30s) autonomic trend |
+| **Breathing Rate (/min)** | Supported | Reported only when Smart Fusion agrees cleanly |
+| **BP Upper / Lower, MAP & Workload** | Screening Estimate | **`±10 mmHg` uncalibrated**; always confirm abnormal BP with a medical cuff |
+| **Body Temperature (°F / °C)** | Not supported | Requires an infrared or digital thermometer |
+| **Oxygen Saturation (SpO₂ %)** | Not supported | Requires a calibrated red + IR pulse oximeter |
+
+---
+
+## Privacy, Accessibility & Verification
+
+- **100% On-Device Privacy:** Video frames are reduced to 3 RGB floats per skin patch inside the Web Worker and immediately garbage-collected; the camera stops and worker terminates the instant the 30s scan completes.
+- **Bilingual Patient UX:** Built-in **English + Roman Urdu** toggle so patients across Pakistan can follow alignment and lighting prompts effortlessly.
+- **Deterministic Test Suite (12/12 passing):** Node 24 native TypeScript tests cover zero-phase `filtfilt`, HR recovery across 48/72/115/155 bpm under 15% lighting drift + FPS jitter, second-harmonic immunity, HRV/Stress, 5-gate failure rejection, Fitzpatrick V skin tones, warm-white wall rejection, Multi-ROI noisy-forehead resilience, fingertip LED-flash PPG, Windkessel BP bounds/deltas, and motion-pause session control.

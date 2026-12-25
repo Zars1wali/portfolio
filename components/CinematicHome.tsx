@@ -637,7 +637,7 @@ export default function CinematicHome() {
             flexWrap: "wrap",
           }}>
             {[
-              { target: 8, suffix: "+", label: "Projects Shipped" },
+              { target: 9, suffix: "+", label: "Projects Shipped" },
               { target: 6, suffix: "", label: "Languages" },
               { target: 50, suffix: "μs", prefix: "<", label: "Tick-to-Trade" },
               { target: 24, suffix: "/7", label: "Uptime" },
