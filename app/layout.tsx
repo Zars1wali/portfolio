@@ -1,73 +1,97 @@
-import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist_Mono, Mona_Sans } from "next/font/google";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
-import CosmicDust from "@/components/CosmicDust";
-import AIVoiceGuide from "@/components/AIVoiceGuide";
-import ConditionalChrome from "@/components/ConditionalChrome";
+import Header, { type NavProject } from "@/components/site/Header";
+import Footer from "@/components/site/Footer";
+import { getAllProjects } from "@/lib/content";
+import { profile } from "@/lib/profile";
+import { siteUrl } from "@/lib/site-origin";
 
-/* ─── Fonts ─────────────────────────────────────────────────────────────── */
-const inter = Inter({
-  variable: "--font-inter",
+/* ─── Fonts: self-hosted by next/font, no request to Google from the browser ── */
+const mona = Mona_Sans({
+  variable: "--font-mona",
   subsets: ["latin"],
   display: "swap",
+  axes: ["wdth"],
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains",
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
   subsets: ["latin"],
   display: "swap",
-  weight: ["400", "500", "600", "700"],
-});
-
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
-  subsets: ["latin"],
-  display: "swap",
-  weight: ["400", "500", "600", "700"],
 });
 
 /* ─── Metadata ───────────────────────────────────────────────────────────── */
+const title = `${profile.name}, ${profile.title}`;
+
 export const metadata: Metadata = {
   title: {
-    default: "zarss — Cybersecurity & Software",
-    template: "%s | zarss",
+    default: title,
+    template: `%s | ${profile.name}`,
   },
-  description:
-    "Portfolio of Umer (zarss) — BS Cybersecurity @ GIKI, Co-Founder/COO of Zero Point Intel. Security engineering, software projects, and AI tooling.",
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ??
-      (process.env.VERCEL_URL
-        ? `https://${process.env.VERCEL_URL}`
-        : "http://localhost:3000")
-  ),
+  description: profile.summary,
+  metadataBase: new URL(siteUrl()),
+  alternates: { canonical: "/" },
+  authors: [{ name: profile.name, url: profile.links.github }],
   openGraph: {
     type: "website",
     locale: "en_US",
-    siteName: "zarss",
+    siteName: profile.name,
+    title,
+    description: profile.summary,
   },
-  twitter: { card: "summary_large_image" },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  twitter: { card: "summary_large_image", title, description: profile.summary },
+  robots: { index: true, follow: true },
 };
 
-/* ─── Root Layout ────────────────────────────────────────────────────────── */
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export const viewport: Viewport = {
+  themeColor: "#0a0b0d",
+  colorScheme: "dark",
+};
+
+/* ─── Structured data: tells search engines who this page is about ───────── */
+const personJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: profile.name,
+  jobTitle: profile.title,
+  worksFor: { "@type": "Organization", name: profile.employer },
+  address: { "@type": "PostalAddress", addressLocality: "Abbottabad", addressCountry: "PK" },
+  email: `mailto:${profile.email}`,
+  url: siteUrl(),
+  sameAs: [profile.links.github, profile.links.linkedin],
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const navProjects: NavProject[] = getAllProjects().map((p) => ({
+    slug: p.slug,
+    title: p.title,
+    tagline: p.tagline,
+    tone: p.tone,
+  }));
+
   return (
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${inter.variable} ${jetbrainsMono.variable} ${spaceGrotesk.variable} dark`}
+      className={`${mona.variable} ${geistMono.variable}`}
     >
       <body>
-        <CosmicDust />
-        <ConditionalChrome>{children}</ConditionalChrome>
-        <AIVoiceGuide />
+        <a className="skip" href="#main">
+          Skip to content
+        </a>
+        <Header projects={navProjects} email={profile.email} />
+        <main id="main">{children}</main>
+        <Footer />
+        <script
+          type="application/ld+json"
+          // Escaping "<" keeps a stray "</script>" in the data from closing the tag.
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(personJsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
         {process.env.NODE_ENV === "production" &&
         process.env.NEXT_PUBLIC_UMAMI_URL &&
         process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID ? (
@@ -78,9 +102,9 @@ export default function RootLayout({
             strategy="afterInteractive"
           />
         ) : null}
-        <Analytics mode="production" />
+        {/* Vercel serves its analytics script only on Vercel. Anywhere else it is a 404. */}
+        {process.env.VERCEL ? <Analytics mode="production" /> : null}
       </body>
     </html>
   );
 }
-

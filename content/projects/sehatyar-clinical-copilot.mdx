@@ -1,0 +1,99 @@
+---
+title: "Sehatyar Clinical Copilot"
+tagline: "Hospital AI assistant where rules decide and a clinician signs off"
+summary: "A working demo of AI assistance inside a hospital system: reading lab slips and scans, checking prescriptions, pre-auditing insurance claims. Rule engines make the decisions, the model explains them, and a clinician approves every draft."
+category: "AI systems"
+status: "Demo"
+tone: "building"
+year: 2026
+period: "Dec 2026"
+role: "Sole engineer"
+context: "Built for Sehatyar at Firnas Tech"
+featured: true
+order: 3
+diagram:
+  - "Rule engine|decides, no AI"
+  - "Model|explains why"
+  - "Clinician|signs off"
+stack: ["Python", "FastAPI", "MedGemma", "Pydantic", "pytest"]
+stackGroups:
+  - label: "AI"
+    items: ["MedGemma", "Hugging Face", "Google Colab"]
+  - label: "Backend"
+    items: ["Python", "FastAPI", "Pydantic"]
+  - label: "Tests"
+    items: ["pytest"]
+links:
+  repo: "https://github.com/Zars1wali/sehatyar-hms-medgemma-demo"
+glance:
+  problem: "A hospital wants AI help with paperwork and triage, but a model that invents a drug interaction or approves a claim on its own is a liability."
+  built: "A FastAPI service with 20 AI endpoints across 12 hospital modules, four rule engines that use no AI at all, and a sign-off route with an audit trail."
+  role: "All of it: the service, the rule engines, the model adapter, the browser interface and the tests."
+  result: "A demo that runs three ways: with no model, with a live MedGemma endpoint, or with an offline simulator. 32 tests cover the rules and the API."
+metrics:
+  - value: "20"
+    label: "AI endpoints"
+    kind: "design"
+    note: "Across outpatient, radiology, laboratory, pharmacy, claims and other modules."
+  - value: "4"
+    label: "Rule engines"
+    kind: "design"
+    source: "https://github.com/Zars1wali/sehatyar-hms-medgemma-demo/blob/main/clinical_adapter.py"
+    sourceLabel: "clinical_adapter.py"
+    note: "Drug safety, claim arithmetic, purchase-order totals and staff-licence blocks. No model involved."
+  - value: "32"
+    label: "Tests"
+    kind: "measured"
+    source: "https://github.com/Zars1wali/sehatyar-hms-medgemma-demo/blob/main/tests/test_demo.py"
+    sourceLabel: "tests/test_demo.py"
+    note: "They run against the simulator or a mocked client, so they test the rules and the API, not the model."
+  - value: "100%"
+    label: "Drafts need sign-off"
+    kind: "design"
+    note: "Every response is marked for clinician verification and carries an audit ID."
+---
+
+## The problem
+
+<Takeaway>In a hospital, the useful question is not what the model can write. It is who is accountable for what it wrote.</Takeaway>
+
+Sehatyar is a hospital and clinic management system offered in northern Pakistan. This demo shows where a medical language model could help its staff, and where it must not be trusted to decide.
+
+## How it works
+
+<Takeaway>The model never has the last word. A rule engine decides, the model explains in plain language, and a person signs.</Takeaway>
+
+<Flow>
+  <Node title="Hospital module" note="a claim, a prescription, a lab slip" />
+  <Node title="Rule engine" note="decides, with no AI" accent />
+  <Node title="Model" note="explains the decision" />
+  <Node title="Clinician" note="approves or rejects" warn />
+  <Node title="Audit log" note="who signed, and when" />
+</Flow>
+
+## Decisions that mattered
+
+<Decisions>
+  <Decision title="Rules decide, the model explains">
+    An insurance claim's status comes from arithmetic and policy rules. The model is asked only to write the reason. The same split applies to drug safety and staff licences.
+  </Decision>
+  <Decision title="One interface, three models behind it">
+    The service talks to a single model interface with three implementations: not connected, a live endpoint, and an offline simulator. A factory picks one, so the demo works on a laptop with no GPU.
+  </Decision>
+  <Decision title="Treat a small model's output as damaged goods">
+    The parser strips thinking tokens, repairs JSON that was cut off, and drops repeated lines before anything reaches a screen.
+  </Decision>
+  <Decision title="Sign-off is part of the API">
+    Every AI response carries a flag saying a clinician must verify it, and an audit ID. A separate route records who approved it.
+  </Decision>
+</Decisions>
+
+## Results and limits
+
+- 20 AI endpoints and 12 interface modules, counted from the code.
+- 32 tests in one file.
+- A Colab notebook that serves the model in 4-bit precision on a free T4 GPU.
+
+<Callout label="Limits" tone="warn">
+This is a demo with sample data. It runs on a local machine with no login, it has no evaluation of the model's medical accuracy, and its document search is keyword scoring over eight policy snippets, not a vector index. I make no claim about clinical quality.
+</Callout>

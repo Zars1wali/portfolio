@@ -1,12 +1,21 @@
-import type { Metadata } from "next";
-import CinematicHome from "@/components/CinematicHome";
-
-export const metadata: Metadata = {
-  title: "zarss — Cybersecurity & Software",
-  description:
-    "Personal portfolio of Umer (zarss) — BS Cybersecurity @ GIKI, Co-Founder/COO of Zero Point Intel. AI systems engineer, full-stack developer, and cybersecurity specialist.",
-};
+import Hero from "@/components/home/Hero";
+import { Close, Experience, Rules, Skills, Work } from "@/components/home/Sections";
+import Page from "@/components/site/Page";
+import { getAllProjects } from "@/lib/content";
 
 export default function HomePage() {
-  return <CinematicHome />;
+  const all = getAllProjects();
+  const featured = all.filter((project) => project.featured).slice(0, 4);
+  const titles = Object.fromEntries(all.map((project) => [project.slug, project.title]));
+
+  return (
+    <Page>
+      <Hero proof={featured} />
+      <Work projects={featured} total={all.length} />
+      <Experience titles={titles} />
+      <Skills titles={titles} />
+      <Rules titles={titles} />
+      <Close />
+    </Page>
+  );
 }

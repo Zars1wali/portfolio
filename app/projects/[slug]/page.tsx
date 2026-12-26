@@ -1,25 +1,28 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import remarkGfm from "remark-gfm";
-import { getProjectSlugs, getProjectContent } from "@/lib/content";
-import PolymarketLiveDashboard from "@/components/PolymarketLiveDashboard";
-import RabitaLiveDemo from "@/components/RabitaLiveDemo";
-import RabtaArchitectureDiagram from "@/components/RabtaArchitectureDiagram";
-import RabtaFAQAccordion from "@/components/RabtaFAQAccordion";
+import { ChevronDown } from "lucide-react";
+import Arrow from "@/components/ui/Arrow";
+import BrandIcon from "@/components/ui/BrandIcon";
+import Page, { Shared } from "@/components/site/Page";
+import Toc from "@/components/project/Toc";
+import VideoPlayer from "@/components/project/VideoPlayer";
+import { mdxComponents } from "@/components/project/mdx";
+import { TONE_DOT } from "@/components/home/WorkCard";
+import {
+  getHeadings,
+  getNextProject,
+  getProjectContent,
+  getProjectSlugs,
+  type Evidence,
+  type ProjectMetric,
+} from "@/lib/content";
 
-const mdxComponents = {
-  RabtaArchitectureDiagram,
-  RabtaFAQAccordion,
-  table: (props: React.TableHTMLAttributes<HTMLTableElement>) => (
-    <div className="table-wrapper">
-      <table {...props} />
-    </div>
-  ),
-};
+/* ── Static generation: only the slugs that exist are served ─────────────── */
+export const dynamicParams = false;
 
-/* ── Static generation ──────────────────────────────────────────────────── */
 export async function generateStaticParams() {
   return getProjectSlugs().map((slug) => ({ slug }));
 }
@@ -34,73 +37,55 @@ export async function generateMetadata({
     const { meta } = getProjectContent(slug);
     return {
       title: meta.title,
-      ...(meta.summary ? { description: meta.summary } : {}),
-      openGraph: { type: "article", title: meta.title, ...(meta.summary ? { description: meta.summary } : {}) },
-      twitter: { card: "summary_large_image", title: meta.title, ...(meta.summary ? { description: meta.summary } : {}) },
+      description: meta.summary,
+      alternates: { canonical: `/projects/${slug}` },
+      openGraph: { type: "article", title: meta.title, description: meta.summary },
+      twitter: { card: "summary_large_image", title: meta.title, description: meta.summary },
     };
   } catch {
     return { title: "Project not found" };
   }
 }
 
-/* ── Helpers ────────────────────────────────────────────────────────────── */
-function StackChip({ label }: { label: string }) {
+const EVIDENCE_LABEL: Record<Evidence, string> = {
+  measured: "Measured",
+  design: "By design",
+  reported: "Reported",
+};
+
+/** Says where a number comes from. A measured number links to the file that backs it. */
+function EvidenceTag({ metric }: { metric: ProjectMetric }) {
+  if (!metric.kind) return null;
+  const label = EVIDENCE_LABEL[metric.kind];
+  if (metric.source) {
+    return (
+      <a
+        className="evidence evidence--measured"
+        href={metric.source}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={metric.sourceLabel ? `Source: ${metric.sourceLabel}` : "Open the source"}
+      >
+        {label}
+        <Arrow />
+      </a>
+    );
+  }
   return (
-    <span
-      style={{
-        fontFamily: "var(--font-jetbrains), monospace",
-        fontSize: "11px",
-        color: "var(--color-mist)",
-        background: "rgba(255,255,255,0.05)",
-        border: "1px solid rgba(255,255,255,0.08)",
-        borderRadius: "6px",
-        padding: "2px 8px",
-        whiteSpace: "nowrap",
-      }}
-    >
+    <span className={metric.kind === "measured" ? "evidence evidence--measured" : "evidence"}>
       {label}
     </span>
   );
 }
 
-function LinkButton({
-  href,
-  label,
-}: {
-  href: string;
-  label: string;
-}) {
-  return (
-    <Link
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      style={{
-        fontFamily: "var(--font-jetbrains), monospace",
-        fontSize: "12.5px",
-        color: "var(--color-fog)",
-        background: "rgba(255,255,255,0.04)",
-        border: "1px solid rgba(255,255,255,0.12)",
-        borderRadius: "8px",
-        padding: "8px 16px",
-        textDecoration: "none",
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "4px",
-        transition: "border-color 0.15s, color 0.15s",
-      }}
-    >
-      {label} ↗
-    </Link>
-  );
-}
+const GLANCE = [
+  ["problem", "Problem"],
+  ["built", "What I built"],
+  ["role", "My part"],
+  ["result", "Result"],
+] as const;
 
-/* ── Page ───────────────────────────────────────────────────────────────── */
-export default async function ProjectDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function ProjectPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
 
   let meta, content;
@@ -110,217 +95,172 @@ export default async function ProjectDetailPage({
     notFound();
   }
 
-  const hasLinks = Boolean(
-    meta.links?.repo || meta.links?.live || meta.links?.docs
-  );
+  const headings = getHeadings(content);
+  const next = getNextProject(slug);
+  const metrics = meta.metrics ?? [];
+  const groups = meta.stackGroups ?? [];
   const hasBody = content.trim().length > 0;
 
   return (
-    <div
-      style={{
-        maxWidth: "800px",
-        margin: "0 auto",
-        padding: "80px 24px 64px",
-        width: "100%",
-      }}
-    >
-      {/* ── Breadcrumb ── */}
-      <nav
-        aria-label="Breadcrumb"
-        style={{
-          fontFamily: "var(--font-jetbrains), monospace",
-          fontSize: "12px",
-          color: "var(--color-mist)",
-          marginBottom: "32px",
-          display: "flex",
-          gap: "6px",
-          alignItems: "center",
-        }}
-      >
-        <Link
-          href="/projects"
-          style={{ color: "var(--color-cyan)", textDecoration: "none" }}
-        >
-          Projects
-        </Link>
-        <span>/</span>
-        <span>{meta.title}</span>
-      </nav>
+    <Page>
+      <article>
+        <header className="wrap page-head case__head">
+          <Link className="back label" href="/projects">
+            <Arrow dir="left" />
+            All work
+          </Link>
+          <div className="case__meta">
+            <span className="chip">
+              <i className={TONE_DOT[meta.tone] ?? "dot dot--done"} aria-hidden="true" />
+              {meta.status}
+            </span>
+            <span className="chip">{meta.period ?? meta.year}</span>
+            <span className="chip">{meta.category}</span>
+            {meta.context ? <span className="chip">{meta.context}</span> : null}
+          </div>
+          <Shared name={`project-title-${slug}`}>
+            <h1 className="display display--xl">{meta.title}</h1>
+          </Shared>
+          <p className="lead lead--xl">{meta.summary}</p>
+          {meta.links && Object.values(meta.links).some(Boolean) ? (
+            <div className="case__actions">
+              {meta.links.live ? (
+                <a className="btn btn--primary" href={meta.links.live} target="_blank" rel="noopener noreferrer">
+                  Open the live site
+                  <Arrow />
+                </a>
+              ) : null}
+              {meta.links.repo ? (
+                <a className="btn btn--quiet" href={meta.links.repo} target="_blank" rel="noopener noreferrer">
+                  Read the code
+                  <Arrow />
+                </a>
+              ) : null}
+              {meta.links.docs ? (
+                <a className="btn btn--quiet" href={meta.links.docs} target="_blank" rel="noopener noreferrer">
+                  Read the spec
+                  <Arrow />
+                </a>
+              ) : null}
+              {meta.links.post ? (
+                <a className="btn btn--quiet" href={meta.links.post} target="_blank" rel="noopener noreferrer">
+                  See the walkthrough post
+                  <Arrow />
+                </a>
+              ) : null}
+            </div>
+          ) : null}
+        </header>
 
-      {/* ── Header GlassPanel ── */}
-      <div
-        style={{
-          padding: "36px 36px 28px",
-          background: "rgba(255,255,255,0.04)",
-          border: "1px solid rgba(255,255,255,0.10)",
-          borderRadius: "20px",
-          backdropFilter: "blur(22px)",
-          WebkitBackdropFilter: "blur(22px)",
-          boxShadow:
-            "0 30px 60px -20px rgba(0,0,0,0.5), 0 0 40px -10px rgba(86,232,208,0.1)",
-          marginBottom: "32px",
-        }}
-      >
-        {/* Eyebrow */}
-        <div
-          style={{
-            fontFamily: "var(--font-jetbrains), monospace",
-            fontSize: "11px",
-            letterSpacing: "0.12em",
-            color: "var(--color-cyan)",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            marginBottom: "16px",
-          }}
-        >
-          <span
-            style={{
-              width: "6px",
-              height: "6px",
-              borderRadius: "50%",
-              background: "var(--color-cyan)",
-              boxShadow: "0 0 8px var(--color-cyan)",
-              display: "block",
-            }}
-          />
-          PROJECT · {meta.year}
+        <div className="wrap">
+          {meta.glance ? (
+            <section className="glance" aria-label="At a glance">
+              {GLANCE.map(([key, label], index) => (
+                <div className="glance__cell" key={key}>
+                  <h2>
+                    <b>0{index + 1}</b>
+                    {label}
+                  </h2>
+                  <p>{meta.glance![key]}</p>
+                </div>
+              ))}
+            </section>
+          ) : null}
+
+          {metrics.length > 0 ? (
+            <dl className="metrics" data-count={metrics.length} aria-label="Key numbers">
+              {metrics.map((metric) => (
+                <div className="metric" key={metric.label}>
+                  <dd className="metric__value">{metric.value}</dd>
+                  <dt className="metric__label">
+                    {metric.label}
+                    <EvidenceTag metric={metric} />
+                  </dt>
+                  {metric.note ? <dd className="metric__note">{metric.note}</dd> : null}
+                </div>
+              ))}
+            </dl>
+          ) : null}
+
+          {groups.length > 0 ? (
+            <section className="stackline" data-count={groups.length} aria-label="Stack">
+              {groups.map((group) => (
+                <div className="stackline__group" key={group.label}>
+                  <h2 className="label">{group.label}</h2>
+                  <ul>
+                    {group.items.map((item) => (
+                      <li key={item}>
+                        <BrandIcon name={item} />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </section>
+          ) : null}
+
+          {meta.video ? (
+            <div className="case__media">
+              <VideoPlayer {...meta.video} />
+            </div>
+          ) : null}
         </div>
 
-        {/* Title */}
-        <h1
-          style={{
-            fontSize: "clamp(24px, 4vw, 36px)",
-            fontWeight: 600,
-            marginBottom: "12px",
-          }}
-        >
-          {meta.title}
-        </h1>
-
-        {/* WIP badge */}
-        {meta.wip && (
-          <div
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              fontFamily: "var(--font-jetbrains), monospace",
-              fontSize: "11px",
-              color: "rgba(139,147,163,0.8)",
-              border: "1px solid rgba(255,255,255,0.10)",
-              borderRadius: "6px",
-              padding: "5px 10px",
-              background: "rgba(255,255,255,0.03)",
-              marginBottom: "16px",
-            }}
-          >
-            ⏳ Details coming soon
+        {hasBody ? (
+          <div className={headings.length > 1 ? "wrap case__body" : "wrap case__body case__body--solo"}>
+            {headings.length > 1 ? (
+              <aside className="rail">
+                <div>
+                  <span className="label">On this page</span>
+                  <Toc items={headings} />
+                </div>
+              </aside>
+            ) : null}
+            <div>
+              {headings.length > 1 ? (
+                <details className="toc-fold" style={{ marginBottom: 28 }}>
+                  <summary>
+                    On this page
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </summary>
+                  <Toc items={headings} label="On this page, short list" />
+                </details>
+              ) : null}
+              <div className="prose">
+                <MDXRemote
+                  source={content}
+                  options={{ mdxOptions: { remarkPlugins: [remarkGfm] } }}
+                  components={mdxComponents}
+                />
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="wrap" style={{ paddingBlock: 48 }}>
+            <p className="lead">The full write-up for this project is not written yet.</p>
           </div>
         )}
 
-        {/* Summary */}
-        {meta.summary && (
-          <p
-            style={{
-              fontSize: "15px",
-              lineHeight: 1.65,
-              color: "var(--color-mist)",
-              marginBottom: "20px",
-            }}
-          >
-            {meta.summary}
-          </p>
-        )}
-
-        {/* Role */}
-        {meta.role && (
-          <div
-            style={{
-              fontFamily: "var(--font-jetbrains), monospace",
-              fontSize: "12px",
-              color: "var(--color-mist)",
-              marginBottom: "16px",
-            }}
-          >
-            <span style={{ color: "rgba(139,147,163,0.6)" }}>role</span>{" "}
-            <span style={{ color: "var(--color-fog)" }}>{meta.role}</span>
-          </div>
-        )}
-
-        {/* Stack chips */}
-        {meta.stack?.length > 0 && (
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: "6px",
-              marginBottom: hasLinks ? "20px" : "0",
-            }}
-          >
-            {meta.stack.map((t) => (
-              <StackChip key={t} label={t} />
-            ))}
-          </div>
-        )}
-
-        {meta.workflow && meta.workflow.length > 0 && (
-          <div
-            style={{
-              fontFamily: "var(--font-jetbrains), monospace",
-              fontSize: "12px",
-              color: "var(--color-mist)",
-              marginTop: meta.stack?.length ? "20px" : "0",
-            }}
-          >
-            <span style={{ color: "rgba(139,147,163,0.6)" }}>tools &amp; workflow</span>{" "}
-            <span style={{ color: "var(--color-fog)" }}>{meta.workflow.join(" · ")}</span>
-          </div>
-        )}
-
-        {/* Links */}
-        {hasLinks && (
-          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "8px" }}>
-            {meta.links?.repo && (
-              <LinkButton href={meta.links.repo} label="View Repo" />
-            )}
-            {meta.links?.live && (
-              <LinkButton href={meta.links.live} label="Live Demo" />
-            )}
-            {meta.links?.docs && (
-              <LinkButton href={meta.links.docs} label="SRS Document" />
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* ── Body content ── */}
-      {hasBody && (
-        <div
-          style={{
-            padding: "32px 36px",
-            background: "rgba(255,255,255,0.03)",
-            border: "1px solid rgba(255,255,255,0.08)",
-            borderRadius: "16px",
-            backdropFilter: "blur(12px)",
-            WebkitBackdropFilter: "blur(12px)",
-          }}
-        >
-          {slug === "polymarket-arbitrage-bot" && <PolymarketLiveDashboard />}
-          {slug === "rabita-ai" && <RabitaLiveDemo />}
-          <div className="prose">
-            <MDXRemote
-              source={content}
-              options={{
-                mdxOptions: {
-                  remarkPlugins: [remarkGfm],
-                },
-              }}
-              components={mdxComponents}
-            />
-          </div>
-        </div>
-      )}
-    </div>
+        {next ? (
+          <nav className="next" aria-label="Next project">
+            <div className="wrap">
+              <Link href={`/projects/${next.slug}`}>
+                <div>
+                  <span className="label">Next project</span>
+                  <span className="h2" style={{ display: "block" }}>
+                    {next.title}
+                  </span>
+                  <p>{next.tagline}</p>
+                </div>
+                <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M6 20h28M24 10l10 10-10 10" />
+                </svg>
+              </Link>
+            </div>
+          </nav>
+        ) : null}
+      </article>
+    </Page>
   );
 }

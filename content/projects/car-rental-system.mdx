@@ -1,243 +1,38 @@
 ---
 title: "Car Rental System"
-summary: "A full-featured C++ OOP console application for vehicle rental management — polymorphic vehicle hierarchy, 5-role authentication, real-time fleet tracking, automated billing with penalty logic, and flat-file persistence across 4 data files. Co-authored with Suleman Malik via real GitHub branch collaboration, PRs, and code reviews."
-stack:
-  - "C++17"
-  - "OOP (Polymorphism, Inheritance, Abstraction)"
-  - "STL (vector, map, string)"
-  - "File I/O (fstream — binary mode)"
-  - "Abstract Base Classes"
-  - "Operator Overloading"
-  - "Exception Handling"
-  - "Function Overloading"
-  - "Flat-file Database (4 .dat files)"
-workflow:
-  - "GitHub (branches + PRs)"
-  - "g++ / GCC"
-  - "VS Code"
-  - "Code::Blocks"
-  - "ChatGPT (OOP design review & edge case debugging)"
-role: "Lead Developer (Team Project — Umer Wali & Suleman Malik)"
+tagline: "Early C++ console program, built as a pair"
+summary: "A console program that simulates a car-rental counter: customers register, rent a vehicle for up to 30 days and get a receipt, while an admin manages the fleet. A two-student course project from 2025."
+category: "Coursework"
+status: "Coursework"
+tone: "done"
+year: 2025
+period: "April 2025"
+role: "One of two students"
+context: "University course project, GIKI"
+featured: false
+order: 10
+stack: ["C++"]
 links:
   repo: "https://github.com/Zars1wali/CarRentalProject"
-  live: "https://www.linkedin.com/posts/umer-wali-803271285_cplusplus-oop-codingproject-activity-7333207067484225538-JFvj"
-year: 2025
-featured: false
-image: "/images/car_rental_card_cover.svg"
+  post: "https://www.linkedin.com/posts/umer-wali-803271285_cplusplus-oop-codingproject-activity-7333207067484225538-JFvj"
+glance:
+  problem: "A course exercise: model a small business with classes, inheritance and polymorphism."
+  built: "Customer and admin roles on an abstract person class, and sedan, SUV and truck types on a shared vehicle class."
+  role: "I wrote the person, admin and customer classes and the main program. My teammate Suleman Malik wrote the vehicle and booking classes."
+  result: "A working program and a class diagram, built over branches and pull requests."
+metrics:
+  - value: "9"
+    label: "Classes"
+    kind: "design"
+    note: "In one runnable program of 367 lines."
+  - value: "2"
+    label: "Developers"
+    kind: "measured"
+    source: "https://github.com/Zars1wali/CarRentalProject/commits/main"
+    sourceLabel: "commit history"
+    note: "18 commits across 4 branches."
 ---
 
-## What This Project Is
+## What it is
 
-A production-quality **C++17 console application** that models a complete vehicle rental business — covering fleet management, customer rentals, billing, receipts, and secure authentication — using every major OOP design principle taught in a systems programming course.
-
-This was a **real collaborative project**: two developers, two GitHub accounts, real branch merges, pull requests, and code review comments. Not a solo upload.
-
----
-
-## How We Built It — The Real Timeline
-
-```text
-Apr 28, 2025 (Day 1)  ─── Project initialized, first file uploads from Suleman Malik
-                           GitHub branch: abstract base class Person.h drafted
-Apr 28, 2025 (Day 1)  ─── PR #3 opened: "Create Person.h" — reviewed and merged by Umer Wali
-Apr 29, 2025 (Day 2)  ─── Main source file CarRentalSystemProgram.cpp committed
-                           Suleman uploads Vehicle hierarchy, rental record logic
-Apr 29, 2025 (Day 2)  ─── Umer uploads billing engine, file I/O layer, UML sketch added
-May 05, 2025 (Day 7)  ─── UML diagram uploaded: "general sketch of code functionality"
-May 08, 2025 (Day 10) ─── colorcode.cpp added for console color output (Windows ANSI)
-Sep 24, 2025          ─── README updated with tech stack badges for portfolio presentation
-```
-
-**Division of work:** Suleman owned the `Person` and `Vehicle` class hierarchies and rental record structs. I owned the file I/O system, billing engine, authentication module, and main program loop — and drove the final integration.
-
----
-
-## Core Architecture — UML Class Hierarchy
-
-```text
-                    ┌─────────────────────┐
-                    │  Person (abstract)   │
-                    │  ─────────────────  │
-                    │  # username: string  │
-                    │  # password: string  │
-                    │  # name: string      │
-                    │  ──────────────────  │
-                    │  + showProfile() = 0 │  ← pure virtual
-                    │  + mainMenu() = 0    │  ← pure virtual
-                    └──────────┬──────────┘
-                               │ inheritance
-              ┌────────────────┴─────────────────┐
-              ▼                                   ▼
-┌─────────────────────────┐         ┌─────────────────────────┐
-│  Customer               │         │  Administrator           │
-│  ───────────────────    │         │  ───────────────────     │
-│  - rentalHistory[]      │         │                          │
-│  ──────────────────     │         │  + addVehicle()          │
-│  + rentVehicle()        │         │  + removeVehicle()       │
-│  + returnVehicle()      │         │  + viewAllRentals()      │
-│  + viewReceipt()        │         │  + generateReport()      │
-│  + submitFeedback()     │         └─────────────────────────┘
-└─────────────────────────┘
-
-                    ┌─────────────────────┐
-                    │  Vehicle (abstract)  │
-                    │  ─────────────────  │
-                    │  # plateNumber       │
-                    │  # model, brand      │
-                    │  # isAvailable       │
-                    │  # dailyRate         │
-                    │  ──────────────────  │
-                    │  + calculateRent()=0 │  ← pure virtual
-                    │  + display() = 0     │  ← pure virtual
-                    └──────────┬──────────┘
-                               │
-              ┌────────────────┼─────────────────┐
-              ▼                ▼                  ▼
-         ┌─────────┐    ┌──────────┐    ┌──────────────┐
-         │  Car    │    │  SUV     │    │  Truck       │
-         │         │    │          │    │              │
-         │override │    │ override │    │  override    │
-         │calcRent │    │ calcRent │    │  calcRent    │
-         └─────────┘    └──────────┘    └──────────────┘
-                             │
-                     hasRoofRack: bool
-                     → +15% rate if true
-```
-
----
-
-## The OOP Design in Code
-
-```cpp
-// Abstract base — pure virtual interface enforces role contracts
-class Person {
-protected:
-    string username;
-    string password;
-    string name;
-    string contactNumber;
-public:
-    virtual void showProfile() = 0;       // pure virtual
-    virtual void mainMenu() = 0;          // pure virtual
-    string getUsername() { return username; }
-    virtual ~Person() {}
-};
-
-// Customer — booking, history, feedback
-class Customer : public Person {
-private:
-    vector<RentalRecord> rentalHistory;
-public:
-    void showProfile() override;
-    void mainMenu() override;
-    void rentVehicle(Vehicle& v, int days);
-    void returnVehicle(string plateNum);
-    void viewReceipt(string rentalId);
-    void submitFeedback(int rating, string comment);
-};
-
-// Polymorphic vehicle hierarchy
-class Vehicle {
-protected:
-    string plateNumber;
-    string model;
-    string brand;
-    bool isAvailable;
-    double dailyRate;
-public:
-    virtual double calculateRent(int days) = 0;  // pure virtual — each type implements differently
-    virtual void display() = 0;
-    string getPlate() { return plateNumber; }
-    bool available() { return isAvailable; }
-};
-
-class Car : public Vehicle {
-public:
-    double calculateRent(int days) override {
-        return dailyRate * days;   // base rate
-    }
-    void display() override;
-};
-
-class SUV : public Vehicle {
-    bool hasRoofRack;
-public:
-    double calculateRent(int days) override {
-        return dailyRate * days * (hasRoofRack ? 1.15 : 1.0);  // +15% for roof rack
-    }
-    void display() override;
-};
-```
-
-**Why pure virtual instead of virtual with a default?** Forcing subclasses to implement `calculateRent()` prevents a new vehicle type (e.g., `ElectricVan`) from accidentally inheriting a wrong billing formula. The compiler enforces the contract.
-
----
-
-## The GitHub Collaboration — Real PRs, Not Just Uploads
-
-What makes this project more than a typical university project: **we used GitHub the way professional teams do**.
-
-```text
-Branch: main
-  └── Branch: Zars1wali-patch-2
-        └── File: Person.h (Umer's abstract base class design)
-              → PR #3 opened
-              → Reviewed by Suleman Malik
-              → Merged to main
-              → Suleman then built Vehicle.h on top of Person.h
-```
-
-**Why this matters:** Every commit has a timestamp, author, and file diff. The progression from abstract base classes → concrete implementations → integration is visible in the commit history. This is how software teams actually work.
-
----
-
-## Features
-
-### Authentication & Security
-- User registration with unique username validation
-- Password hashing (XOR + shift cipher) stored in `users.dat`
-- Password recovery via registered security questions
-- Session management with role-based menu routing
-
-### Fleet Management (Admin)
-- Add, update, remove vehicles (Car/SUV/Truck polymorphic types)
-- Real-time availability tracking using `map<string, Vehicle*>`
-- Fleet utilization reports — daily/weekly revenue summaries
-
-### Rental Workflow (Customer)
-- Browse available vehicles by type, price range, or model
-- Rent with date validation and conflict checking
-- Return processing with damage assessment prompt
-- Receipt generation — itemized bill with `dailyRate × days + tax`
-
-### Flat-file Persistence
-
-All data persists across sessions through `fstream` binary files:
-
-```text
-users.dat    ── Customer and admin credentials (password-hashed)
-vehicles.dat ── Full fleet inventory with availability status
-rentals.dat  ── Active and historical rental records
-feedback.dat ── Customer ratings and comments
-```
-
-No database — deliberately. This demonstrates understanding of serialization, file I/O patterns, and struct binary layout in C++, which would be replaced by a RDBMS in a production version.
-
-### Billing Engine
-- Auto-calculates total cost on return: `dailyRate × days`
-- Late return penalty: **1.5× daily rate per overdue day**
-- Generates formatted text receipt to console + appends to `receipts.log`
-
----
-
-## Skills Demonstrated
-
-| Category | Specifics |
-|---|---|
-| **OOP Pillars** | Encapsulation, Inheritance, Polymorphism, Abstraction via pure virtual interfaces |
-| **C++ Features** | Pure virtual functions, operator overloading, exception handling, STL containers |
-| **Data Management** | Binary file I/O, `fstream`, serialization of user-defined types |
-| **Team Collaboration** | GitHub branch strategy, PR workflow, merge conflict resolution, code review |
-| **Software Design** | Abstract interface contracts preventing subclass billing errors |
-
-[Watch the C++ OOP Rental System Demonstration on LinkedIn](https://www.linkedin.com/posts/umer-wali-803271285_cplusplus-oop-codingproject-activity-7333207067484225538-JFvj)
+An early university project, kept here to show where I started. Data lives in memory and is gone when the program closes. Passwords are stored as plain text. Neither would be acceptable in real software, and the later projects on this site show what I learned since.

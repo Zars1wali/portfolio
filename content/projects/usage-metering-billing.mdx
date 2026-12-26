@@ -1,0 +1,87 @@
+---
+title: "Usage Metering and Billing Engine"
+tagline: "Counts API usage exactly once, even when requests are retried"
+summary: "A backend service that counts each customer's usage of a software product, stops them at their plan limit and works out what they owe. Built as the capstone of the FlyRank backend internship."
+category: "Backend"
+status: "Internship capstone"
+tone: "done"
+year: 2026
+period: "Aug to Oct 2026"
+role: "Sole engineer"
+context: "FlyRank AI internship"
+featured: false
+order: 5
+diagram:
+  - "Request|with a key"
+  - "Quota|exact limit"
+  - "One event|per key"
+stack: ["Node.js", "Express", "PostgreSQL", "SQLite", "Zod", "Stripe"]
+stackGroups:
+  - label: "Backend"
+    items: ["Node.js", "Express", "Zod"]
+  - label: "Data"
+    items: ["PostgreSQL", "SQLite"]
+  - label: "Payments"
+    items: ["Stripe"]
+links:
+  repo: "https://github.com/Zars1wali/flyrank-capstone-meteringbilling"
+glance:
+  problem: "Networks fail and clients retry. If a retried request is counted twice, a customer is charged twice. If a limit is checked loosely, they use more than they paid for."
+  built: "An API that records one usage event per request key, enforces quota at the exact boundary, prices tokens in whole microcents and verifies payment webhooks."
+  role: "Sole engineer. The build log, a required part of the brief, records that AI drafted the design and service code and lists what I changed and verified."
+  result: "31 tests pass, and 13 recorded requests show the five checks set by the brief: for example, call 1,001 of 1,000 is refused."
+metrics:
+  - value: "31 / 31"
+    label: "Tests passing"
+    kind: "measured"
+    source: "https://github.com/Zars1wali/flyrank-capstone-meteringbilling/blob/main/EVIDENCE.md"
+    sourceLabel: "EVIDENCE.md"
+    note: "Recorded test output in the repository."
+  - value: "13"
+    label: "Recorded probes"
+    kind: "measured"
+    source: "https://github.com/Zars1wali/flyrank-capstone-meteringbilling/blob/main/EVIDENCE.md"
+    sourceLabel: "EVIDENCE.md"
+    note: "curl transcripts covering idempotency, quota, pricing, webhooks and reconciliation."
+  - value: "1 event"
+    label: "Per request key"
+    kind: "design"
+    note: "A duplicate request returns the stored response and the same event ID."
+---
+
+## The problem
+
+<Takeaway>Billing code is judged on the cases that rarely happen: the retry, the request at the limit, the webhook delivered twice.</Takeaway>
+
+## How it works
+
+<Flow>
+  <Node title="Request" note="with an idempotency key" />
+  <Node title="Quota check" note="exact boundary" warn />
+  <Node title="Usage event" note="one per key, in a transaction" accent />
+  <Node title="Pricing" note="integer microcents" />
+  <Node title="Invoice" note="reconciled by a job" />
+</Flow>
+
+## Decisions that mattered
+
+<Decisions>
+  <Decision title="One transaction, one unique key">
+    The usage event and the cached response are written together under a unique constraint on tenant and request key. A retry cannot create a second event. It gets the first response back.
+  </Decision>
+  <Decision title="Money as whole numbers">
+    Prices are held in integer microcents with pinned rates, so no rounding error accumulates across millions of small charges.
+  </Decision>
+  <Decision title="Verify the webhook before trusting it">
+    The signature is an HMAC-SHA256 over the raw request body, compared in constant time, with a table of seen events to reject replays.
+  </Decision>
+</Decisions>
+
+## Results and limits
+
+- A duplicate request returns a cache hit with the same event ID.
+- The 1,001st call on a 1,000-call plan returns status 429 with a retry time.
+
+<Callout label="Limits">
+This is assessed coursework, not a production system. Payments run against a local mock, not Stripe's servers. Tenants are identified by a header with no authentication. One known gap: a reused key with different token counts replays the old response where it should be rejected.
+</Callout>

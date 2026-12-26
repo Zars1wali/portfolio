@@ -1,28 +1,16 @@
 import type { MetadataRoute } from "next";
 import { getAllLab, getAllProjects } from "@/lib/content";
-
-const baseUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+import { siteUrl } from "@/lib/site-origin";
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  const base = siteUrl();
   const lastModified = new Date();
-  const projects = getAllProjects().map((project) => ({
-    url: `${baseUrl}/projects/${project.slug}`,
-    lastModified,
-  }));
-  const lab = getAllLab().map((entry) => ({
-    url: `${baseUrl}/lab/${entry.slug}`,
-    lastModified,
-  }));
+  const page = (path: string) => ({ url: `${base}${path}`, lastModified });
 
   return [
-    { url: baseUrl, lastModified },
-    ...["about", "projects", "lab", "resume", "contact"].map((path) => ({
-      url: `${baseUrl}/${path}`,
-      lastModified,
-    })),
-    ...projects,
-    ...lab,
+    page(""),
+    ...["/projects", "/about", "/resume", "/lab", "/contact"].map(page),
+    ...getAllProjects().map((project) => page(`/projects/${project.slug}`)),
+    ...getAllLab().map((note) => page(`/lab/${note.slug}`)),
   ];
 }

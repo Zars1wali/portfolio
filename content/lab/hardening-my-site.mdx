@@ -1,65 +1,35 @@
 ---
-title: "Hardening My Site"
-summary: "A security and performance hardening pass for this self-hosted portfolio: dependency auditing, response-header policy, source-map exposure, and deployment maintenance."
+title: "Hardening This Site"
+summary: "The security settings this site ships with: response headers, a content security policy, dependency updates, and two bugs the rebuild found in the deployment config."
 year: 2026
 featured: false
 wip: true
 ---
 
-## Scope
+## What is in place
 
-This pass reviewed the local deployment at `http://localhost:3000` and the
-application configuration that ships with the portfolio: `next.config.ts`,
-the `/infra` Docker + Nginx setup, and the dependency tree.
+- **Response headers** on every page and API route, set in `next.config.ts`: a content security policy, HSTS for one year with subdomains, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, a strict referrer policy, and a permissions policy that turns off camera, microphone and location.
+- **Content security policy.** Everything defaults to this origin. Fonts, images and media load only from here. Scripts may come from this origin and, when configured, the analytics host.
+- **No framework header** and **no production source maps.**
+- **Dependency updates** by Dependabot for npm, Docker and GitHub Actions, weekly.
+- **The container** runs the standalone build as a non-root user.
+- **A `security.txt`** with a contact address and an expiry that is always six months ahead.
 
-## Changes made
+## Two bugs the rebuild found
 
-- **Dependency audit**: `npm audit` currently reports **0 known
-  vulnerabilities** across the full tree (verified August 2026).
-- **No framework disclosure**: `X-Powered-By` is disabled via
-  `poweredByHeader: false`.
-- **No production source maps**: `productionBrowserSourceMaps: false` keeps
-  compiled assets lean and makes the shipped bundle harder to reverse.
-- **Response-header policy** (applied to all routes in `next.config.ts`):
-  - `Content-Security-Policy` — `default-src 'self'`, strict `font-src` /
-    `img-src` / `connect-src`, `frame-ancestors 'self'`, `base-uri 'self'`,
-    `form-action 'self'`, and `upgrade-insecure-requests`. The dev server
-    additionally permits `'unsafe-eval'` for React tooling; production
-    strips it.
-  - `Strict-Transport-Security` — `max-age=31536000; includeSubDomains;
-    preload`.
-  - `X-Frame-Options: SAMEORIGIN` (clickjacking protection allowing same-origin embeds), `X-Content-Type-Options: nosniff`
-    (MIME-sniffing), `Referrer-Policy: strict-origin-when-cross-origin`,
-    `Permissions-Policy` disabling camera, microphone, geolocation, and
-    interest-cohort.
-- **Supply chain**: Dependabot configured for three ecosystems — npm, Docker,
-  and GitHub Actions — with weekly schedules and dev-dependency grouping.
-- **Dynamic security endpoints**: `robots.txt`, `sitemap.xml`, and
-  `/.well-known/security.txt` are generated routes whose canonical URLs derive
-  from the request origin, so they work on localhost and after deployment
-  behind Nginx.
+<Decisions>
+  <Decision title="The Nginx policy would have blocked the site's own fonts">
+    The proxy's policy allowed fonts only from a Google host. The fonts are self-hosted, so on the server every font request would have been refused. The policy now allows fonts from this origin.
+  </Decision>
+  <Decision title="Two policies were being sent">
+    Next.js and Nginx each added their own headers, and a browser enforces every policy it receives. Nginx now drops the upstream copies and sets one.
+  </Decision>
+</Decisions>
 
-## Deployment verification
+<Callout label="Limit">
+The policy still allows inline scripts and styles. Next.js needs them for static pages unless every request is rendered on demand with a nonce, which would give up prerendering. That is a known trade-off, not an oversight.
+</Callout>
 
-Every public route on the running server returned the configured CSP, HSTS,
-frame protection, MIME-sniffing protection, referrer policy, and permissions
-policy, with no `X-Powered-By` header. An unknown route returns a clean 404
-without stack-trace leakage.
+## Still to do
 
-The container image runs the standalone build as a **non-root user**
-(`USER nextjs`, UID 1001) on `node:22-alpine` with `NODE_ENV=production` and
-telemetry disabled — a minor but meaningful reduction of blast radius.
-
-The current verification was run against the **development** server, which
-intentionally serves development source maps and allows `unsafe-eval`.
-Production source-map availability, HTTPS mixed-content status, and
-mobile/desktop rendering remain to be verified from the production container
-behind TLS.
-
-{/* TODO: paste actual SSL Labs / securityheaders.com results here */}
-
-## Follow-up
-
-After the production URL is confirmed: verify deployed response headers on
-every public route, confirm an unknown route returns the production 404 page,
-run the host through SSL Labs, and capture desktop and mobile screenshots.
+Run the deployed site through an external header and TLS check once the production domain is live, and record the results here.

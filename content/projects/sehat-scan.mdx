@@ -1,0 +1,136 @@
+---
+title: "Sehat Scan"
+tagline: "30-second vitals check in the browser before a video consultation"
+summary: "A phone camera check that estimates heart rate, breathing rate and blood pressure in 30 seconds, before a patient joins an online doctor visit. It runs in the browser and sends no video anywhere."
+category: "Data and ML"
+status: "Open source"
+tone: "live"
+year: 2026
+period: "Dec 2026"
+role: "AI engineer, with the Sehatyar team"
+context: "Built for Sehatyar at Firnas Tech"
+featured: true
+order: 2
+stack: ["TypeScript", "Next.js", "Python", "scikit-learn", "NumPy"]
+stackGroups:
+  - label: "In the browser"
+    items: ["TypeScript", "Next.js", "React"]
+  - label: "Model training"
+    items: ["Python", "scikit-learn", "NumPy", "SciPy", "pandas"]
+  - label: "Data"
+    items: ["VitalDB"]
+links:
+  repo: "https://github.com/Zars1wali/sehat-scan"
+glance:
+  problem: "In a clinic a nurse takes your pulse and blood pressure before the doctor walks in. In a video consultation that step is missing, and most patients have no cuff at home."
+  built: "A 30-second scan using the phone's camera, by face or by fingertip with the flash. The signal processing is written from scratch in TypeScript and runs in a Web Worker."
+  role: "AI engineer, working with the Sehatyar development team. I built the signal processing, the training pipeline in Python, the lighting calibration and the tests that keep it all in step."
+  result: "Blood-pressure models trained on 150 patients. On 23 patients they had never seen, diastolic error fell from 20.5 to 10.3 mmHg against the earlier formula."
+metrics:
+  - value: "20.5 → 10.3"
+    label: "Diastolic error, mmHg"
+    kind: "measured"
+    source: "https://github.com/Zars1wali/sehat-scan/blob/main/ml/reports/benchmark_metrics.json"
+    sourceLabel: "ml/reports/benchmark_metrics.json"
+    note: "Mean absolute error on 920 windows from 23 unseen patients, old formula against the trained model."
+  - value: "19.7% → 53.3%"
+    label: "Within 10 mmHg"
+    kind: "measured"
+    source: "https://github.com/Zars1wali/sehat-scan/blob/main/ml/reports/benchmark_metrics.json"
+    sourceLabel: "ml/reports/benchmark_metrics.json"
+    note: "Share of diastolic readings within 10 mmHg of the reference."
+  - value: "64 KB"
+    label: "Model size"
+    kind: "measured"
+    note: "180 trees, exported from Python to plain TypeScript so nothing is downloaded at scan time."
+  - value: "5"
+    label: "Quality checks"
+    kind: "design"
+    source: "https://github.com/Zars1wali/sehat-scan/blob/main/src/lib/rppg/quality.ts"
+    sourceLabel: "src/lib/rppg/quality.ts"
+    note: "If one fails, the scan shows no number."
+cover: "/images/work/sehat-scan-results.webp"
+coverAlt: "The Sehat Scan results screen on a phone: heart rate 67, breathing rate 10, blood pressure 112 over 71."
+coverKind: "phone"
+---
+
+## The problem
+
+<Takeaway>A video call gives the doctor a face and a voice, and no vital signs.</Takeaway>
+
+Sehatyar is a hospital management and telehealth platform in Pakistan. Its patients join consultations from home, with no cuff and no pulse oximeter. The scan had to work in a mobile browser with no app install, cost nothing per use, and keep the video on the phone.
+
+## How it works
+
+<Takeaway>Each heartbeat changes the colour of skin by less than one percent. A camera at 30 frames a second can see it.</Takeaway>
+
+<Flow>
+  <Node title="Camera" note="face, or fingertip with flash" />
+  <Node title="Web Worker" note="frames shrunk to 180 px" />
+  <Node title="Pulse signal" note="POS and CHROM methods fused" />
+  <Node title="Quality gate" note="5 checks, or no result" warn />
+  <Node title="Vitals" note="rate, rhythm, pressure estimate" accent />
+</Flow>
+
+The worker averages colour over three patches of the face, separates the pulse from lighting and movement using two published methods, and filters the result to the range of a human heart rate. Heart rate, breathing rate and rhythm are read from that wave. Blood pressure is estimated from the shape of each beat by a small tree model.
+
+<Figure src="/images/work/sehat-scan-live.webp" alt="The scan running on a phone: a face inside a green oval, a progress bar reading Good signal, keep steady, and the live pulse wave below." width="756" height="1090" />
+
+## What broke in real homes
+
+<Takeaway>Scans worked in warm light and failed at night under bright white LED bulbs.</Takeaway>
+
+Cool-white bulbs flicker unevenly between their blue emitter and yellow coating, which floods the camera's blue channel with noise. I added a pulse extractor that uses only red and green and takes over when that happens, widened the skin detection for cooler light, and excluded the glare that overhead bulbs leave on a forehead. Two tests now cover this case.
+
+## Decisions that mattered
+
+<Decisions>
+  <Decision title="Refuse instead of guessing">
+    Five checks watch frame rate, light, skin contact, movement and signal strength. When one fails the scan pauses or suggests the fingertip mode. It never fills the gap with a plausible number.
+  </Decision>
+  <Decision title="Train in Python, ship generated TypeScript">
+    The models are trained with scikit-learn and exported as TypeScript source. A test runs 100 saved patient samples through both versions and requires the outputs to agree within 0.01 mmHg.
+  </Decision>
+  <Decision title="Split the data by patient">
+    150 patients are divided 105, 22 and 23 for training, validation and test, with an assertion that no patient appears in two groups. Splitting by reading instead would have flattered the result.
+  </Decision>
+  <Decision title="Nothing leaves the phone">
+    The scan code makes no network call. Only the final numbers are handed to the consultation, and the reference server code stores no blood pressure unless the patient has a cuff reading on file.
+  </Decision>
+</Decisions>
+
+## Results and limits
+
+On the 23 held-out patients, 920 windows in all, the trained model against the earlier formula:
+
+| Measure | Earlier formula | Trained model |
+|---|---|---|
+| Systolic error, mmHg | 21.4 | 17.4 |
+| Diastolic error, mmHg | 20.5 | 10.3 |
+| Diastolic within 10 mmHg | 19.7% | 53.3% |
+
+When a patient has one earlier cuff reading to anchor to, diastolic error falls further, to 9.5 mmHg, with 60.5% of readings within 10 mmHg.
+
+<Callout label="Limits" tone="warn">
+This is screening, not measurement. An error of 10 to 17 mmHg is too wide for diagnosis. The models were trained on finger-sensor recordings from surgery patients, not on phone video, and the scan has not been compared with a cuff on real users. The repository says the same: it is not a certified medical device.
+</Callout>
+
+## Deep dive
+
+<Deep>
+  <Topic title="The signal-processing library">
+    Written without dependencies beyond the framework: colour-to-pulse extraction, a zero-phase band-pass filter, a fast Fourier transform, beat detection with sub-frame timing, and a fusion of four breathing cues that only reports a rate when they agree.
+  </Topic>
+  <Topic title="What the model looks at">
+    20 features of each heartbeat's shape, with age, sex and body mass index when the patient gives them. For systolic pressure the most useful were two measures of how sharply the wave accelerates, which relate to stiffness of the arteries. Missing profile fields are handled by the trees, so skipping a question does not break the scan.
+  </Topic>
+  <Topic title="What comes next">
+    The plan is to save an anonymous summary of the pulse next to a real cuff reading, with consent and with no video or name, and retrain on patients in Pakistan. That has not started: the model today has only seen the public VitalDB dataset.
+  </Topic>
+  <Topic title="Tests">
+    16 tests in three files. They check heart rate within 1.5 beats a minute on synthetic signals from 48 to 155, and the parity between the Python and TypeScript models. They have not been run against recordings of real faces.
+  </Topic>
+  <Topic title="What is in the repository and what is not">
+    The scanner, the training pipeline and reference adapters for the telehealth backend are public under the MIT licence. There is no hosted demo and no continuous integration yet.
+  </Topic>
+</Deep>

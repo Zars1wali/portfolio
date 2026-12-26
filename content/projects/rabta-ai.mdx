@@ -1,0 +1,147 @@
+---
+title: "Rabta AI"
+tagline: "WhatsApp sales agent that answers from the shop's catalogue"
+summary: "A WhatsApp sales agent for retail shops. It answers price, stock and photo questions from the shop's own catalogue, understands voice notes, and hands delivery and legal questions to the owner."
+category: "AI systems"
+status: "In pilot"
+tone: "live"
+year: 2026
+period: "2026"
+role: "Founder, sole engineer"
+context: "Pilot with one retail client"
+featured: true
+order: 1
+stack: ["Python", "LangGraph", "Gemini", "FastAPI", "PostgreSQL", "Docker"]
+stackGroups:
+  - label: "AI"
+    items: ["Gemini", "LangGraph", "Deepgram"]
+  - label: "Backend"
+    items: ["Python", "FastAPI", "PostgreSQL", "SQLAlchemy"]
+  - label: "Gateway"
+    items: ["Node.js", "Express"]
+  - label: "Shipping"
+    items: ["Docker Compose", "GitHub Actions", "Caddy", "Google Cloud"]
+links:
+  repo: "https://github.com/Zars1wali/rabta-ai-showcase"
+glance:
+  problem: "Shops in Pakistan sell over WhatsApp. Customers send bursts of short messages and voice notes at all hours, and one wrong price or product photo loses the sale."
+  built: "Two agents on one number. A sales agent answers customers from the catalogue. An owner copilot lets the shopkeeper change prices and stock by sending a message."
+  role: "Product, architecture, deployment and operations, on my own. I built it with AI coding agents and hold their output to tests, an evaluation set and a deploy gate."
+  result: "In pilot with a licensed dealership. The first design, an 8-node graph, failed with real customers. The rewrite has 3 stages and 377 tests behind it."
+metrics:
+  - value: "377"
+    label: "Tests"
+    kind: "measured"
+    note: "Test functions across safety, scenario and workflow suites. The code is private, so there is no public link."
+  - value: "26 / 26"
+    label: "Grounded answers"
+    kind: "measured"
+    note: "Every case in the prompt evaluation set answered from supplied facts. 21 of 26 also passed every format check."
+  - value: "52"
+    label: "Tools"
+    kind: "design"
+    note: "15 for customers and 37 for the owner. Prices, stock and photos only reach a reply through one of them."
+  - value: "1 h"
+    label: "Human takeover"
+    kind: "design"
+    note: "When the owner replies in a thread by hand, the AI goes quiet there for an hour."
+cover: "/images/work/rabta-demo-poster.webp"
+coverAlt: "A WhatsApp conversation in which the Rabta sales agent answers a customer in Urdu and English with prices from the catalogue."
+video:
+  src: "/videos/rabta-demo.mp4"
+  poster: "/images/work/rabta-demo-poster.webp"
+  duration: "3:45"
+  width: 1358
+  height: 962
+  label: "Screen recording of the agent on WhatsApp"
+---
+
+## The problem
+
+<Takeaway>Real customers do not type one tidy question. They send five fragments and a voice note, then wait for an answer that has to be right.</Takeaway>
+
+The pilot client is a licensed firearms dealership in Peshawar. That makes the brief strict. A wrong calibre, a wrong price, or a photo of the wrong product ends the conversation. Questions about delivery, licences and discounts carry weight that software should not answer on its own.
+
+## How it works
+
+<Takeaway>The agent may choose tools and write the sentence. It may not supply a fact. Facts come from the database, and a guardrail checks the reply before it is sent.</Takeaway>
+
+<Flow>
+  <Node title="WhatsApp" note="text, voice notes, photos" />
+  <Node title="Gateway" note="buffers a burst for 4.5 s" />
+  <Node title="route_message" note="customer or owner" />
+  <Node title="Agent" note="Gemini picks tools" accent />
+  <Node title="output_guardrail" note="checks reply against the database" />
+  <FlowNotes>
+    <Node title="Voice in four languages" note="Urdu, Pashto, Punjabi and English. Gemini transcribes, Deepgram is the fallback." />
+    <Node title="Owner copilot" note="The shopkeeper updates prices and stock by messaging the same number." />
+    <Node title="Human takeover" note="Delivery, legal and discount questions become a ticket for the owner." warn />
+  </FlowNotes>
+</Flow>
+
+The backend is a LangGraph state machine with three stages: a router, one of two agents, and an output guardrail. Conversation state is saved in PostgreSQL. The gateway is a separate Node.js service that buffers a customer's burst of messages, extends the wait while they are still typing, and mutes the AI when the owner steps in.
+
+## Decisions that mattered
+
+<Decisions>
+  <Decision title="Check every reply after the model writes it">
+    The guardrail compares prices and model names in the draft with the catalogue and corrects what does not match. A grounded prompt was not enough on its own: the commit history has four later fixes for invented details.
+  </Decision>
+  <Decision title="Search that tells a Glock 19 from a 19X">
+    Catalogue search combines keyword and embedding results with Reciprocal Rank Fusion, plus a guard on model numbers so near-identical names do not blur together.
+  </Decision>
+  <Decision title="A human owns anything with consequences">
+    Dedicated tools open a ticket for delivery quotes, custom requests and payment receipts. The agent tells the customer the owner will confirm, and invents nothing.
+  </Decision>
+  <Decision title="Fail to a safe sentence, not to silence">
+    Model calls have a 20-second timeout, a retry, and failover across a pool of models. If all of that fails, the customer gets a fixed, honest holding reply.
+  </Decision>
+  <Decision title="No deploy without a green test run">
+    GitHub Actions runs the test suite, deploys one release at a time over SSH, then asserts that the containers report healthy.
+  </Decision>
+</Decisions>
+
+## What failed first
+
+<Takeaway>The first version was over-built, and real customers broke it quickly.</Takeaway>
+
+<BeforeAfter>
+  <Before>
+    <Item label="Graph">8 nodes, with pre-parsers and a critic model</Item>
+    <Item label="Failure">A customer's "yes show me that" was trimmed to "yes", and the agent went looking for a product called Yes</Item>
+    <Item label="Speed">8 to 15 seconds per reply, recorded by hand at the time</Item>
+  </Before>
+  <After>
+    <Item label="Graph">3 stages: router, agent, guardrail</Item>
+    <Item label="Fix">The model reads the customer's own words, and heavy fields are cleared before each state save</Item>
+    <Item label="Speed">Three hand-timed replies in September 2026: 0.84, 0.92 and 1.1 seconds. A spot check, not a benchmark</Item>
+  </After>
+</BeforeAfter>
+
+## Results and limits
+
+- **Tests.** 377 test functions in 52 files. The latest gated run on 7 December 2026 passed 172 and skipped 2. That gate uses a mock model, so it proves the tools and rules, not the model.
+- **Evaluation.** A 26-case prompt evaluation scored 26 of 26 on grounding, 24 of 26 on flag format, and 21 of 26 on every check at once.
+- **Catalogue.** 246 items across 58 brands, with 465 photos and videos.
+- **Deploys.** 75 pipeline runs between October and December 2026. Only 27 succeeded: the first green deploy took until 24 November.
+
+<Callout label="Limits">
+I do not publish a hallucination rate or a response time, because I have not measured either on live traffic. The numbers above are what the repository can back.
+</Callout>
+
+## Deep dive
+
+<Deep>
+  <Topic title="What the gateway does">
+    A Node.js service of about 3,200 lines. It collects a burst of messages into one request, waits longer while the customer is typing, mutes the AI for an hour in any thread where the owner replies by hand, and reconnects itself if the WhatsApp session drops.
+  </Topic>
+  <Topic title="What the owner can do by message">
+    Change a price or mark an item out of stock, upload a price sheet to update many items at once, add a product from a photo, answer a waiting escalation, mute or unmute the AI for one customer, and confirm an order payment.
+  </Topic>
+  <Topic title="Where it runs">
+    Four containers under Docker Compose on a Google Cloud virtual machine: Caddy, the gateway, the FastAPI backend and PostgreSQL 16. Backups and server hardening are scripted, and there is a runbook.
+  </Topic>
+  <Topic title="How it was built">
+    I directed AI coding agents for most of the code and reviewed what they produced. The discipline is in the checks: tests for safety rules, scenario suites, the evaluation set, and the deploy gate. The public repository holds the architecture notes; the product code stays private.
+  </Topic>
+</Deep>

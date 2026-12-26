@@ -1,160 +1,83 @@
 ---
 title: "From Tribe"
-summary: "A live multi-vendor artisan marketplace — registered as Fromtribe OÜ in Tallinn, Estonia — built on Next.js 14, Medusa.js headless commerce, Stripe Connect multi-vendor payouts, and DPD/InPost EU logistics. I led a 3-developer team under senior cloud architect Nuno Ribeiro, managing hiring, SRS docs, design reviews, and feature iteration from zero to live deployment."
-stack:
-  - "Next.js 14 (App Router)"
-  - "TypeScript"
-  - "Medusa.js (Headless Commerce)"
-  - "PostgreSQL"
-  - "Redis (Session Cache)"
-  - "Stripe Connect (Multi-Vendor Payouts)"
-  - "Prisma ORM"
-  - "Vercel (Edge Deployment + ISR)"
-  - "Cloudflare (DNS + DDoS)"
-  - "SendGrid (Transactional Email)"
-  - "Tailwind CSS"
-workflow:
-  - "GitHub"
-  - "Vercel"
-  - "Figma"
-  - "Notion (SRS Docs)"
-  - "VS Code"
-  - "ChatGPT (copy & UX refinement)"
-  - "Midjourney (brand visuals)"
-role: "Engineering Lead & COO — hired the development team, managed iteration under Nuno Ribeiro (senior cloud architect), owned SRS documentation, design reviews, and product direction"
+tagline: "Multi-vendor marketplace for European craft brands"
+summary: "A marketplace where small European brands sell directly to customers, with one checkout across vendors. I led the three-person team that built it."
+category: "Full-stack"
+status: "Pre-launch"
+tone: "building"
+year: 2025
+period: "2025"
+role: "Lead developer, team of 3"
+context: "Zero Point Intel"
+featured: false
+order: 6
+stack: ["Next.js", "Medusa", "PostgreSQL", "Stripe", "Redis"]
+stackGroups:
+  - label: "Storefront"
+    items: ["Next.js", "TypeScript"]
+  - label: "Commerce"
+    items: ["Medusa", "Stripe", "Redis"]
+  - label: "Data"
+    items: ["PostgreSQL", "Prisma"]
 links:
   live: "https://www.fromtribe.com"
-year: 2025
-featured: true
-image: "/images/from_tribe_card_cover.jpg"
+glance:
+  problem: "Small brands are priced out of the big marketplaces, where visibility goes to whoever spends most on ads."
+  built: "A Next.js storefront on a Medusa commerce backend: many vendors, one cart, and payouts split between them through Stripe Connect."
+  role: "Lead developer of a three-person team, working under a senior cloud architect. I owned the task breakdown, code review and delivery dates."
+  result: "The site is up and taking sign-ups ahead of opening. The company is registered in Tallinn as Fromtribe OÜ."
+metrics:
+  - value: "3"
+    label: "Developers led"
+    kind: "reported"
+    note: "From my CV. The codebase is closed, so there is no commit history to link."
+  - value: "13%"
+    label: "Flat commission"
+    kind: "reported"
+    note: "The business model as planned: one commission, no listing fees."
+  - value: "14 days"
+    label: "Statutory returns"
+    kind: "design"
+    source: "https://www.fromtribe.com"
+    sourceLabel: "fromtribe.com"
+    note: "Stated on the live site, with verified EU traders and tracked delivery."
+cover: "/images/work/fromtribe-site.webp"
+coverAlt: "The From Tribe home page: a workshop photograph beside the headline Small brands. Great discoveries."
 ---
 
-## What From Tribe Is
+## The problem
 
-From Tribe is a **live, production multi-vendor marketplace** for independent EU artisan and craft brands. It targets a real gap: small and medium creative brands (fashion, accessories, home, lifestyle) who are priced out of visibility on Amazon and Etsy by ad auction dynamics.
+<Takeaway>A good product from a small brand is hard to find when the shelf is sold to the highest bidder.</Takeaway>
 
-The model: **13% commission per transaction, zero listing fees, zero forced discounting, zero ad spend required**. Discovery is organic — quality and editorial curation, not budget. The company is registered as **Fromtribe OÜ** in Tallinn, Estonia, with EU statutory consumer protection (14-day returns), DPD & InPost tracked delivery, and multi-currency (EUR primary).
+From Tribe is built for independent European makers of clothing, accessories and homeware. The plan is a flat commission with no listing fees and no paid placement, so discovery rests on curation.
 
-**The site is live at [fromtribe.com](https://www.fromtribe.com)** — Next.js 14 App Router confirmed from production HTML headers and chunk manifests.
+## What I built and led
 
----
+<Flow>
+  <Node title="Storefront" note="Next.js" />
+  <Node title="Commerce engine" note="Medusa: catalogue, cart, orders" accent />
+  <Node title="Order split" note="one sub-order per vendor" />
+  <Node title="Payouts" note="Stripe Connect" />
+</Flow>
 
-## How I Built It — Phase by Phase
+The hard part of a multi-vendor shop is the money. A customer pays once for a cart that holds goods from several sellers. The order is split per vendor, and each vendor's share is paid out less the commission.
 
-```text
-Phase 1 (Month 1)  ─── Concept, business registration (Fromtribe OÜ, Estonia), SRS documentation
-Phase 2 (Month 1–2) ── Hired 2 developers from personal network, onboarded under Nuno Ribeiro
-Phase 3 (Month 2–3) ── Commerce architecture decisions: Medusa.js vs Shopify vs WooCommerce
-Phase 4 (Month 3–4) ── Frontend (Next.js 14), Medusa backend, Stripe Connect payout routing
-Phase 5 (Month 4–5) ── Vendor onboarding flow, multi-language groundwork (EN/DE/FR)
-Phase 6 (Month 5–6) ── Cloudflare CDN, SendGrid transactional emails, Vercel Edge deployment
-Phase 7 (Live)     ─── DPD & InPost delivery integrations, Google Analytics (G-FTRIBE2026), ISR
-```
+## Decisions that mattered
 
-**My specific contributions:** Wrote the SRS (Software Requirements Specification) document that the team built from. Led weekly design reviews with Nuno Ribeiro. Hired both developers from my personal network and kept the team aligned through Figma mockup reviews, Notion docs, and iterative feedback sessions.
+<Decisions>
+  <Decision title="An open commerce engine over a hosted shop">
+    Hosted shop platforms do not handle several vendors in one cart without add-ons, and they keep the checkout out of reach. Medusa is open source and runs on Node.js, the same language as the storefront.
+  </Decision>
+  <Decision title="Leading by breaking the work down">
+    My job was to turn the architect's design into tasks three people could build in parallel, review what came back, and keep the dates.
+  </Decision>
+</Decisions>
 
----
+## Results and limits
 
-## The Core Architecture Decision: Why Medusa.js Over Shopify
+- The site is live at fromtribe.com with a notice that it is opening soon.
+- The footer names the company as Fromtribe OÜ, registered in Tallinn, Estonia.
 
-This was the biggest technical decision of the project, and it was made in **Phase 3** after evaluating three options:
-
-| Platform | What It Offers | Why We Rejected It |
-|---|---|---|
-| **Shopify** | Mature ecosystem, low setup overhead | $0.15–0.30 per transaction fee on top of Stripe cuts margin. No true multi-vendor native support — requires expensive third-party apps. Zero control over checkout UX and data. |
-| **WooCommerce** | WordPress ecosystem, cheap | PHP stack — incompatible with our Next.js TypeScript architecture. Monolithic — no headless support for custom storefront. |
-| **Medusa.js** ✅ | Open-source headless commerce engine | Full control over data, checkout, and payout logic. Multi-vendor order routing is natively extensible. Node.js — aligns with our TypeScript stack. No per-transaction platform fees. |
-
-**Nuno's architecture guidance:** Medusa's plugin system allowed us to implement custom vendor payout splitting without rebuilding Stripe Connect from scratch. The headless pattern meant our Next.js frontend could have full editorial control — dynamic ISR for product pages, React Server Components for performance.
-
----
-
-## System Architecture
-
-```text
-┌────────────────────────────────────────────────────────────────────┐
-│  Next.js 14 Storefront (Vercel Edge — ISR + React Server Comps)   │
-│   • Dynamic vendor storefronts, editorial drops                    │
-│   • Multi-currency display (EUR primary)                           │
-│   • /become-a-vendor onboarding flow                               │
-│   • Multi-language scaffolding: EN / DE / FR                       │
-└──────────────────────────┬─────────────────────────────────────────┘
-                           │ REST API (Bearer Auth)
-                           ▼
-┌────────────────────────────────────────────────────────────────────┐
-│  Medusa.js Commerce Engine (Node.js)                               │
-│   • Product catalog, variants, multi-vendor order routing          │
-│   • Checkout, cart, fulfillment, returns management                │
-│   • Vendor payout splitting (Stripe Connect under the hood)        │
-│   • Custom plugins: vendor application review, commission calc     │
-└────────┬─────────────────┬──────────────────────────────┬──────────┘
-         │                 │                              │
-         ▼                 ▼                              ▼
-┌──────────────┐  ┌────────────────────┐     ┌──────────────────────┐
-│ PostgreSQL   │  │ Redis              │     │ Stripe Connect       │
-│ + Prisma ORM │  │ Session cache,     │     │ Vendor onboarding,   │
-│ Products,    │  │ rate limiting,     │     │ payout splits,       │
-│ vendors,     │  │ cart persistence   │     │ per-transaction      │
-│ orders,      │  └────────────────────┘     │ commission routing   │
-│ reviews      │                             └──────────────────────┘
-└──────────────┘
-         │
-         ▼
-┌────────────────────────────────────────────────────────────────────┐
-│  Infrastructure & Integrations                                     │
-│   • Cloudflare: DNS, DDoS protection, static asset edge caching   │
-│   • SendGrid: Order confirmations, vendor notifications, payouts   │
-│   • DPD + InPost: Tracked EU delivery with label generation        │
-│   • Vercel: Edge deployment, preview branches, ISR revalidation    │
-└────────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## Vendor Payout Architecture (Stripe Connect)
-
-This was the most technically complex piece. When a customer buys from multiple vendors in one cart:
-
-1. **Single Stripe PaymentIntent** captures the full cart amount.
-2. Medusa's order routing splits the order into **per-vendor sub-orders**.
-3. Each vendor's Stripe Connect account receives their portion minus the **13% platform commission**, automatically routed via Stripe Transfer API.
-4. The platform's Stripe account retains the commission.
-5. **SendGrid** fires payout confirmation emails to each vendor with their per-order breakdown.
-
-This eliminated the need for any manual commission accounting — every payout is automatic, auditable, and reconcilable from the Stripe dashboard.
-
----
-
-## My Role — Engineering Leadership
-
-I was not a passive product manager. My direct contributions:
-
-- **Hired both developers** from my personal network. Screened candidates on their Next.js and Node.js depth, and their ability to work within Medusa's plugin architecture.
-- **Wrote the SRS document** that defined all functional requirements, user roles (Customer, Vendor, Admin), non-functional requirements (EU GDPR compliance, 14-day return policy), and API contracts.
-- **Managed design reviews with Nuno Ribeiro**, translating his cloud architecture decisions into actionable sprint tickets in Notion.
-- **Ran weekly iteration reviews**: Figma mockup reviews, API contract validation, UX feedback from real vendor applicants.
-- **Product direction**: Defined the 13% commission model, the editorial curation approach (no promoted listings), and the multi-language go-to-market order (EN → DE → FR).
-
----
-
-## Live Platform Features
-
-| Feature | Implementation |
-|---|---|
-| **Vendor Onboarding** | Application form → 3–5 day review → automated approval/rejection emails (SendGrid) → guided product upload wizard |
-| **Multi-Vendor Checkout** | Single cart across vendors, automatic split payment routing via Stripe Connect |
-| **Editorial Discovery** | Curated drops ranked by engagement, not ad spend |
-| **EU Consumer Protection** | 14-day statutory returns, GDPR-compliant data handling |
-| **Logistics** | DPD & InPost EU tracked delivery with label generation |
-| **Multi-Language** | EN primary, DE/FR scaffolded and ready for copy onboarding |
-| **Admin Dashboard** | Vendor management, commission tracking, order oversight, payout scheduling |
-
----
-
-## Business Context
-
-The marketplace targets independent brands priced out of visibility on Amazon and Etsy by ad auction dynamics. From Tribe's core value: a flat 13% commission with **zero ad tax** — quality and editorial curation drive discovery, not marketing spend.
-
-Registered as **Fromtribe OÜ** in Tallinn, Estonia — EU-regulated commerce entity with full statutory consumer protection compliance.
-
-No public repository — closed-source commercial codebase.
+<Callout label="Limits">
+The marketplace has not opened to buyers, so there are no sales or traffic figures to report. The code is closed. Stack details come from my CV; the live site confirms Next.js.
+</Callout>

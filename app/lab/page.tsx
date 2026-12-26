@@ -1,139 +1,74 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import Arrow from "@/components/ui/Arrow";
+import Page from "@/components/site/Page";
+import GitHubActivity from "@/components/lab/GitHubActivity";
 import { getAllLab } from "@/lib/content";
 import { fetchGitHubStats } from "@/lib/github";
-import GitHubDashboard from "@/components/GitHubDashboard";
-import LabCard from "@/components/LabCard";
+
+const description =
+  "A year of GitHub activity, refreshed daily, and notes on how this site was built and hardened.";
 
 export const metadata: Metadata = {
   title: "Lab",
-  description:
-    "Coding case studies, AI experiments, and live GitHub activity — zarss.",
+  description,
+  alternates: { canonical: "/lab" },
+  openGraph: { title: "Lab", description },
 };
 
-// ISR: regenerate this page every 24 hours to pick up fresh GitHub data
+// Rebuild this page once a day to pick up fresh GitHub data.
 export const revalidate = 86400;
 
 export default async function LabPage() {
-  // Fetch GitHub stats server-side — token never touches the client
-  const githubStats = await fetchGitHubStats();
-
-  const entries = getAllLab();
+  // Fetched on the server: the token never reaches the browser.
+  const stats = await fetchGitHubStats();
+  const notes = getAllLab();
+  const username = process.env.GITHUB_USERNAME ?? "Zars1wali";
 
   return (
-    <div
-      style={{
-        maxWidth: "1000px",
-        margin: "0 auto",
-        padding: "80px 24px 64px",
-        width: "100%",
-        display: "flex",
-        flexDirection: "column",
-        gap: "64px",
-      }}
-    >
-      {/* ── Page header ── */}
-      <header>
-        <div
-          style={{
-            fontFamily: "var(--font-jetbrains), monospace",
-            fontSize: "11px",
-            letterSpacing: "0.12em",
-            color: "var(--color-violet)",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            marginBottom: "14px",
-          }}
-        >
-          <span
-            style={{
-              width: "6px",
-              height: "6px",
-              borderRadius: "50%",
-              background: "var(--color-violet)",
-              boxShadow: "0 0 8px var(--color-violet)",
-              display: "block",
-            }}
-          />
-          LAB
-        </div>
-        <h1
-          style={{
-            fontSize: "clamp(28px, 4vw, 40px)",
-            fontWeight: 600,
-            marginBottom: "10px",
-          }}
-        >
-          Experiments &amp; Case Studies
-        </h1>
-        <p
-          style={{
-            color: "var(--color-mist)",
-            fontSize: "15px",
-            lineHeight: 1.6,
-            maxWidth: "52ch",
-          }}
-        >
-          Live GitHub activity dashboard, coding case studies, and AI tooling
-          experiments.
-        </p>
-      </header>
-
-      {/* ── GitHub Activity Dashboard ── */}
-      <GitHubDashboard stats={githubStats} />
-
-      {/* ── Case-study grid ── */}
-      <section aria-label="Case studies">
-        <div
-          style={{
-            fontFamily: "var(--font-jetbrains), monospace",
-            fontSize: "11px",
-            letterSpacing: "0.12em",
-            color: "var(--color-violet)",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            marginBottom: "24px",
-          }}
-        >
-          <span
-            style={{
-              width: "6px",
-              height: "6px",
-              borderRadius: "50%",
-              background: "var(--color-violet)",
-              boxShadow: "0 0 8px var(--color-violet)",
-              display: "block",
-            }}
-          />
-          CASE STUDIES
-        </div>
-
-        {entries.length === 0 ? (
-          <p
-            style={{
-              fontFamily: "var(--font-jetbrains), monospace",
-              fontSize: "13px",
-              color: "var(--color-mist)",
-            }}
-          >
-            {/* TODO: entries appear here once content/lab/*.mdx files are added */}
-            No entries yet.
+    <Page>
+      <div className="wrap">
+        <header className="page-head">
+          <p className="eyebrow">Lab</p>
+          <h1 className="display">Activity and build notes.</h1>
+          <p className="lead">
+            What I have been committing, pulled from GitHub once a day, and notes on how this
+            site is built and secured.
           </p>
-        ) : (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
-              gap: "20px",
-            }}
-          >
-            {entries.map((e) => (
-              <LabCard key={e.slug} entry={e} />
-            ))}
-          </div>
-        )}
-      </section>
-    </div>
+        </header>
+
+        <section aria-labelledby="activity-title" style={{ paddingBottom: "clamp(40px, 7vh, 72px)" }}>
+          <h2 id="activity-title" className="eyebrow" style={{ marginBottom: 20 }}>
+            GitHub activity
+          </h2>
+          <GitHubActivity stats={stats} username={username} />
+        </section>
+
+        <section className="block" aria-labelledby="notes-title" style={{ paddingBottom: "clamp(64px, 10vh, 112px)" }}>
+          <h2 id="notes-title" className="eyebrow" style={{ marginBottom: 20 }}>
+            Notes
+          </h2>
+          {notes.length === 0 ? (
+            <p className="lead">No notes yet.</p>
+          ) : (
+            <ul className="rows">
+              {notes.map((note) => (
+                <li key={note.slug}>
+                  <Link className="row" style={{ gridTemplateColumns: "64px minmax(0, 1fr) auto 24px" }} href={`/lab/${note.slug}`}>
+                    <span className="row__year">{note.year}</span>
+                    <div className="row__main">
+                      <h3 className="row__title">{note.title}</h3>
+                      <p>{note.summary}</p>
+                    </div>
+                    <span className="row__status">{note.wip ? "In progress" : "Note"}</span>
+                    <Arrow />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </Page>
   );
 }

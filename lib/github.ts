@@ -8,6 +8,8 @@
  * Never import this from a "use client" component.
  */
 
+import "server-only";
+
 import fs from "fs";
 import path from "path";
 
@@ -112,6 +114,24 @@ export interface GitHubStats {
   calendar: ContributionWeek[];
   languages: ProcessedLanguage[];
   pinnedRepos: PinnedRepo[];
+}
+
+/* ─── Shapes of the public REST fallback ─────────────────────────────────── */
+
+interface PublicContribDay {
+  date: string;
+  count?: number;
+}
+
+interface PublicRepo {
+  name: string;
+  description: string | null;
+  html_url: string;
+  fork?: boolean;
+  language?: string | null;
+  size?: number;
+  stargazers_count?: number;
+  forks_count?: number;
 }
 
 /* ─── Data processing ────────────────────────────────────────────────────── */
@@ -236,31 +256,32 @@ async function fetchPublicGitHubStats(username: string): Promise<GitHubStats | n
     ]);
 
     const user = userRes.status === "fulfilled" && userRes.value.ok ? await userRes.value.json() : null;
-    const repos = reposRes.status === "fulfilled" && reposRes.value.ok ? await reposRes.value.json() : [];
-    const contrib = contribRes.status === "fulfilled" && contribRes.value.ok ? await contribRes.value.json() : null;
+    const repos: PublicRepo[] = reposRes.status === "fulfilled" && reposRes.value.ok ? await reposRes.value.json() : [];
+    const contrib: { contributions?: PublicContribDay[]; total?: Record<string, number> } | null =
+      contribRes.status === "fulfilled" && contribRes.value.ok ? await contribRes.value.json() : null;
 
     if (!user && repos.length === 0) {
       return null;
     }
 
     // Build 52-week calendar
-    let weeks: ContributionWeek[] = [];
+    const weeks: ContributionWeek[] = [];
     let totalContributions = 0;
 
     if (contrib?.contributions?.length) {
-      const sortedDays = [...contrib.contributions].sort((a: any, b: any) =>
+      const sortedDays = [...contrib.contributions].sort((a, b) =>
         a.date.localeCompare(b.date)
       );
       const today = new Date().toISOString().split("T")[0];
-      const pastDays = sortedDays.filter((d: any) => d.date <= today);
+      const pastDays = sortedDays.filter((d) => d.date <= today);
       const lastYearDays = pastDays.slice(-364);
 
-      totalContributions = lastYearDays.reduce((acc: number, d: any) => acc + (d.count || 0), 0);
+      totalContributions = lastYearDays.reduce((acc, d) => acc + (d.count || 0), 0);
 
       for (let i = 0; i < lastYearDays.length; i += 7) {
         const chunk = lastYearDays.slice(i, i + 7);
         weeks.push({
-          contributionDays: chunk.map((d: any) => ({
+          contributionDays: chunk.map((d) => ({
             date: d.date,
             contributionCount: d.count || 0,
           })),
@@ -297,9 +318,9 @@ async function fetchPublicGitHubStats(username: string): Promise<GitHubStats | n
 
     // Pinned repos (top active non-fork repositories)
     const pinnedRepos: PinnedRepo[] = repos
-      .filter((r: any) => !r.fork)
+      .filter((r) => !r.fork)
       .slice(0, 6)
-      .map((r: any) => ({
+      .map((r) => ({
         name: r.name,
         description: r.description,
         url: r.html_url,
