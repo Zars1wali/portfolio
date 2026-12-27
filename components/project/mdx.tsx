@@ -13,6 +13,7 @@
  *   <Deep> <Topic title="…">…</Topic> </Deep>   detail that stays folded
  *   <Callout label="Limit">…</Callout>
  *   <Figure src alt width height />
+ *   <Pair> <Figure … /> <Figure … /> </Pair>   two screens side by side
  *   <Demo src poster width height duration label />
  *   <Source href="…">file name</Source>   where a measured number comes from
  */
@@ -210,6 +211,11 @@ function Figure({
   );
 }
 
+/** Two screens of the same moment, side by side; stacked on a phone. */
+function Pair({ children }: { children?: ReactNode }) {
+  return <div className="pair">{children}</div>;
+}
+
 function Demo({
   src,
   poster,
@@ -262,6 +268,7 @@ export const mdxComponents = {
   Topic,
   Callout,
   Figure,
+  Pair,
   Demo,
   Source,
 };

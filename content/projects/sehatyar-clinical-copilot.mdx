@@ -71,6 +71,24 @@ Sehatyar is a hospital and clinic management system offered in northern Pakistan
   <Node title="Audit log" note="who signed, and when" />
 </Flow>
 
+## Demo: reading a chest X-ray
+
+<Takeaway>The model drafts the read and marks where it looked. The clinician then agrees, edits it or flags it.</Takeaway>
+
+This is the radiology module connected to a live MedGemma 2 endpoint. It was given one frontal chest X-ray of a patient with lung disease and asked for a preliminary read.
+
+<Pair>
+  <Figure src="/images/work/copilot-xray-boxes.webp" alt="A chest X-ray in the copilot, marked urgent. Red boxes cover the right and left lung; green boxes cover the heart and mediastinum." width="595" height="627" />
+  <Figure src="/images/work/copilot-xray-report.webp" alt="The drafted report: both lungs abnormal with diffuse opacities, heart and mediastinum normal, an impression, a suggested follow-up, and buttons to agree, modify or flag the read." width="587" height="902" />
+</Pair>
+
+- **Lungs:** both flagged abnormal, with diffuse opacities mostly in the lower fields. The study is marked urgent.
+- **Heart and mediastinum:** both marked normal. Each box is drawn from coordinates the model returned.
+- **Impression:** bilateral diffuse infiltrates. It lists pneumonia, pulmonary edema and other interstitial lung disease as possible causes.
+- **Next step:** it suggests a CT scan, and asks about signs of infection, fluid overload and exposure to toxins.
+
+The screen shows the draft before sign-off. It is one example, not an accuracy test.
+
 ## Decisions that mattered
 
 <Decisions>
